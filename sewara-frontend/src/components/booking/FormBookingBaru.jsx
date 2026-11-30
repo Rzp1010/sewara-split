@@ -1181,11 +1181,11 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
 
 
   return (
-    <div className={mode === "modal" ? "p-4" : ""}>
-      {mode === "page" && <h2 className="mb-5 text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 md:px-6">
+    <div className={mode === "modal" ? "min-h-0 w-full" : "w-full"}>
+      {mode === "page" && <h2 className="mx-auto mb-5 max-w-[680px] text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
+      <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
               Penyewa
             </h3>
             {blacklistHit && (
@@ -1250,7 +1250,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => pilihMemberSaran(m)}
-                            className="px-4 py-2 rounded bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] px-3 py-2 text-sm"
+                            className="flex w-full items-center justify-between rounded-none border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
                             style={{
                               display: "flex",
                               justifyContent: "space-between",
@@ -1308,7 +1308,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         setMemberDipilih(null);
                         setPilihSatu(null);
                       }}
-                      className="px-4 py-2 rounded px-3 py-2 text-sm bg-transparent p-0.5 px-2 text-xs"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent p-0 text-xs text-[#6b7280] transition-colors hover:bg-[#f3f4f6] hover:text-[#111827]"
                     >
                       ✕
                     </button>
@@ -1395,7 +1395,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       }
                       gantiAmbil(now);
                     }}
-                    className="h-[38px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-body)]"
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                   >
                     Sekarang
                   </button>
@@ -1411,7 +1411,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       key={d.jam}
                       type="button"
                       onClick={() => isiDurasi(d.jam)}
-                      className={`rounded-full border px-3 py-1.5 text-sm ${selectedDurasi === d.jam ? "border-[var(--color-primary-soft-text)] bg-[#7181E0] text-white" : "border-[var(--border-color)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"}`}
+                      className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${selectedDurasi === d.jam ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
                     >
                       {d.label}
                     </button>
@@ -1419,7 +1419,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   <button
                     type="button"
                     onClick={pilihCustom}
-                    className={`rounded-full border px-3 py-1.5 text-sm ${showCustom ? "border-[var(--color-primary-soft-text)] bg-[#7181E0] text-white" : "border-[var(--border-color)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"}`}
+                    className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${showCustom ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
                   >
                     Custom
                   </button>
@@ -1466,7 +1466,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
               Barang
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] items-end gap-3 mb-3">
@@ -1487,7 +1487,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               <button
                 type="button"
                 onClick={() => setCustomItemOpen(true)}
-                className="h-[38px] w-[38px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] text-lg font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-body)] hover:text-[var(--text-primary)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white text-lg font-medium text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                 aria-label="Tambah item custom"
                 title="Tambah item custom"
               >
@@ -1496,7 +1496,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               <button
                 type="button"
                 onClick={tambahKeKeranjang}
-                className="h-[38px] items-center justify-center whitespace-nowrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-body)]"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#e5e7eb] bg-white px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
               >
                 Masukkan
               </button>
@@ -1557,7 +1557,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             <button
                               type="button"
                               onClick={() => kunciSNKeranjang()}
-                              className="inline-block max-w-full truncate align-bottom text-xs text-[#7181E0] underline decoration-dotted"
+                              className="inline-block max-w-full truncate align-bottom text-xs text-[#4f6fe0] underline decoration-dotted hover:text-[#111827]"
                               title="Klik untuk memilih S/N"
                             >
                               {c.sn ? c.sn : "Pilih S/N"}
@@ -1623,7 +1623,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         <button
                           type="button"
                           onClick={() => hapusDariKeranjang(idx)}
-                          className="font-bold text-danger"
+                          className="inline-flex h-8 items-center justify-center rounded-lg bg-transparent px-3 text-[12.5px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
                           style={{
                             background: "none",
                             border: 0,
@@ -1646,8 +1646,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               size="sm"
               footer={
                 <>
-                  <button type="button" onClick={() => setCustomItemOpen(false)} className="rounded-lg px-3 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]">Batal</button>
-                  <button type="button" onClick={tambahItemCustom} className="rounded-lg px-4 py-2 text-sm font-medium bg-[#579171] text-white hover:bg-[#447057]">Simpan</button>
+                  <button type="button" onClick={() => setCustomItemOpen(false)} className="inline-flex h-9 items-center justify-center rounded-lg bg-transparent px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:bg-[#f3f4f6]">Batal</button>
+                  <button type="button" onClick={tambahItemCustom} className="inline-flex h-9 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]">Simpan</button>
                 </>
               }
             >
@@ -1733,7 +1733,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 <button
                   type="button"
                   onClick={() => setShowPromoDiskon((v) => !v)}
-                  className="mt-2 w-full border-0 bg-transparent p-0 text-left text-sm font-semibold text-[#7181E0] hover:underline"
+                  className="mt-2 inline-flex h-8 items-center rounded-lg bg-transparent px-0 text-left text-[12.5px] font-semibold text-[#111827] hover:underline"
                 >
                   {showPromoDiskon ? "− Promo & Diskon" : "+ Promo & Diskon"}
                 </button>
@@ -1758,7 +1758,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       <button
                         type="button"
                         onClick={terapkanPromo}
-                        className="px-4 py-2 rounded bg-[#7181E0] text-white text-13"
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
                       >
                         Terapkan
                       </button>
@@ -1769,7 +1769,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             setPromoDipilih(null);
                             setPilihSatu(null);
                           }}
-                          className="px-4 py-2 rounded border border-[#7181E0] text-[#7181E0] text-13"
+                          className="inline-flex h-8 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                         >
                           Hapus
                         </button>
@@ -1821,14 +1821,14 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                           <button
                             type="button"
                             onClick={() => setPilihSatu("member")}
-                            className={`${pilihSatu !== "promo" ? "rounded-lg px-4 py-2 text-sm font-medium transition-colors outline-none focus:outline-none bg-[#7181E0] hover:bg-[#5d6fcc] text-white border-0" : "rounded-lg px-4 py-2 text-sm font-medium transition-colors outline-none focus:outline-none bg-[var(--bg-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-0"}`}
+                            className={`inline-flex h-8 items-center justify-center rounded-lg border px-3 text-[12.5px] transition-colors ${pilihSatu !== "promo" ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
                           >
                             Diskon Member
                           </button>
                           <button
                             type="button"
                             onClick={() => setPilihSatu("promo")}
-                            className={`${pilihSatu === "promo" ? "rounded-lg px-4 py-2 text-sm font-medium transition-colors outline-none focus:outline-none bg-[#7181E0] hover:bg-[#5d6fcc] text-white border-0" : "rounded-lg px-4 py-2 text-sm font-medium transition-colors outline-none focus:outline-none bg-[var(--bg-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-0"}`}
+                            className={`inline-flex h-8 items-center justify-center rounded-lg border px-3 text-[12.5px] transition-colors ${pilihSatu === "promo" ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
                           >
                             Diskon Promo
                           </button>
@@ -1841,7 +1841,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Aksesoris</h3>
+          <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">Aksesoris</h3>
           <PanelAksesoris
             daftar={printilanDaftar}
             terpilih={printilanTerpilih}
@@ -1860,7 +1860,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           <section
             className="py-5"
           >
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary-soft-text)]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
               Uang Muka / DP <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">(opsional)</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
@@ -1890,7 +1890,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       key={m}
                       type="button"
                       onClick={() => setDpMetode(m)}
-                      className={`rounded-full border px-3 py-1.5 text-sm ${dpMetode === m ? "border-[var(--color-primary-soft-text)] bg-[#7181E0] text-white" : "border-[var(--border-color)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"}`}
+                      className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${dpMetode === m ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
                     >
                       {m}
                     </button>
@@ -1911,15 +1911,26 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 ? "Aturan DP aktif: wajib diisi sebelum booking disimpan."
                 : "Booking tanpa DP tidak terkunci — bisa diambil penyewa lain yang DP lebih cepat."}
             </p>
+          </section>
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border-color)] py-3.5">
+            {mode === "modal" && (
+              <button
+                type="button"
+                onClick={onTutup}
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-transparent px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:bg-[#f3f4f6]"
+              >
+                Batal
+              </button>
+            )}
             <button
               type="button"
               onClick={buatBooking}
               disabled={Boolean(loading)}
-              className="h-10 rounded-lg border border-[#4f6fe0] bg-[#4f6fe0] px-5 text-[13px] font-semibold text-white transition-colors hover:brightness-95"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Buat Booking
+              Buat booking
             </button>
-          </section>
+          </div>
 
             {snKeranjang && (
         <PilihSN
@@ -1930,7 +1941,6 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           onSimpan={simpanKunciSNKeranjang}
         />
       )}
-      {onTutup && mode === "modal" && <button type="button" onClick={onTutup}>Tutup</button>}
       {loading && (
         <LoadingOverlay
           teks={loading}

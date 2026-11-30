@@ -23,7 +23,7 @@ export default function PanelJaminan({ daftar = [], terpilih = [], onToggle }) {
               type="button"
               disabled={nonaktif}
               onClick={() => onToggle(o)}
-              className={`h-8 rounded-lg border px-3 text-[12.5px] font-medium transition-colors ${aktif ? "border-[#4f6fe0] bg-[#e8edfb] text-[#4f6fe0]" : "border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#c7d2fe] hover:text-[var(--text-primary)]"} ${nonaktif ? "cursor-not-allowed opacity-40" : ""}`}
+              className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${aktif ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"} ${nonaktif ? "cursor-not-allowed opacity-40" : ""}`}
             >
               {aktif ? "✓ " : ""}
               {o}

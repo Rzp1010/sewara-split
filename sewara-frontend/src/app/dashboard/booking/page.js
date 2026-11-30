@@ -286,7 +286,7 @@ export default function BookingPage() {
           <button
             type="button"
             onClick={() => setRefresh((r) => r + 1)}
-            className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+            className="inline-flex h-8 items-center justify-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
           >
             Muat ulang
           </button>
@@ -449,7 +449,7 @@ export default function BookingPage() {
                           <button
                             type="button"
                             onClick={() => bukaEditModal(t)}
-                            className="flex-1 px-3 py-2 rounded-md text-sm font-medium bg-[#7181E0]/10 text-[#7181E0] hover:bg-[#7181E0]/20 transition-colors border-0"
+                            className="inline-flex h-8 flex-1 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                           >
                             Edit
                           </button>
@@ -459,7 +459,7 @@ export default function BookingPage() {
                               const penuh = await getTransactionById(t.id);
                               if (penuh) setCetakData(penuh);
                             }}
-                            className="flex-1 px-3 py-2 rounded-md text-sm font-medium bg-[#7181E0]/10 text-[#7181E0] hover:bg-[#7181E0]/20 transition-colors border-0"
+                            className="inline-flex h-8 flex-1 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
                           >
                             Invoice
                           </button>
