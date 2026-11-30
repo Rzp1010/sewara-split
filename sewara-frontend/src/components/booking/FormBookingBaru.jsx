@@ -1181,7 +1181,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
 
 
   return (
-    <div className={mode === "modal" ? "min-h-0 w-full" : "w-full"}>
+    <div className={`ui-v2 ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
       {mode === "page" && <h2 className="mx-auto mb-5 max-w-[680px] text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
       <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
@@ -1372,6 +1372,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       filterTime={filterTime}
                       showTime
                       placeholder="Pilih tgl & jam ambil"
+                      inputClassName="ui-control"
                     />
                   </div>
                   <button
@@ -1395,7 +1396,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       }
                       gantiAmbil(now);
                     }}
-                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                    className="ui-button ui-button--control ui-button--secondary shrink-0"
                   >
                     Sekarang
                   </button>
@@ -1438,6 +1439,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                     minDate={ambilWaktu || new Date()}
                     showTime
                     placeholder="Pilih tgl & jam kembali"
+                    inputClassName="ui-control"
                   />
                 </div>
               </div>
@@ -1482,12 +1484,13 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                     pilihKatalog(v);
                   }}
                   placeholder="-- Pilih Katalog --"
+                  triggerClassName="ui-control min-h-0"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setCustomItemOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white text-lg font-medium text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                className="ui-button ui-button--control ui-button--icon ui-button--secondary text-lg font-medium"
                 aria-label="Tambah item custom"
                 title="Tambah item custom"
               >
@@ -1496,7 +1499,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               <button
                 type="button"
                 onClick={tambahKeKeranjang}
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#e5e7eb] bg-white px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                className="ui-button ui-button--control ui-button--secondary"
               >
                 Masukkan
               </button>
@@ -1917,7 +1920,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               <button
                 type="button"
                 onClick={onTutup}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-transparent px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:bg-[#f3f4f6]"
+                className="ui-button ui-button--ghost"
               >
                 Batal
               </button>
@@ -1926,7 +1929,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               type="button"
               onClick={buatBooking}
               disabled={Boolean(loading)}
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937] disabled:cursor-not-allowed disabled:opacity-40"
+              className="ui-button ui-button--primary"
             >
               Buat booking
             </button>

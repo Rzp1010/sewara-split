@@ -8,6 +8,101 @@
 @tailwind components;
 @tailwind utilities;
 
+/* UI v2: opt-in design system. Legacy styles remain untouched during migration. */
+@layer components {
+  :root {
+    --ui-ink: #111827;
+    --ui-ink-hover: #1f2937;
+    --ui-sub: #6b7280;
+    --ui-mute: #9ca3af;
+    --ui-line: #e5e7eb;
+    --ui-bg: #f3f4f6;
+    --ui-white: #fff;
+    --ui-blue: #4f6fe0;
+    --ui-blue-soft: #e8edfb;
+    --ui-danger: #dc2626;
+    --ui-danger-hover: #b91c1c;
+    --ui-radius: 8px;
+    --ui-control-height: 38px;
+    --ui-button-sm-height: 32px;
+    --ui-button-md-height: 36px;
+  }
+  .ui-v2 .ui-control {
+    @apply w-full rounded-lg border px-3 text-[13px] outline-none transition-colors;
+    height: var(--ui-control-height);
+    min-height: var(--ui-control-height);
+    border-color: var(--ui-line);
+    background: var(--ui-white);
+    color: var(--ui-ink);
+  }
+  .ui-v2 .ui-control:focus {
+    border-color: var(--ui-blue);
+    box-shadow: 0 0 0 3px var(--ui-blue-soft);
+  }
+  .ui-v2 .ui-button {
+    @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+    height: var(--ui-button-md-height);
+    padding: 0 16px;
+    font-size: 13px;
+  }
+  .ui-v2 .ui-button--sm {
+    height: var(--ui-button-sm-height);
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .ui-v2 .ui-button--control {
+    height: var(--ui-control-height);
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .ui-v2 .ui-button--primary {
+    border-color: var(--ui-ink);
+    background: var(--ui-ink);
+    color: #fff;
+  }
+  .ui-v2 .ui-button--primary:hover:not(:disabled) { background: var(--ui-ink-hover); }
+  .ui-v2 .ui-button--secondary {
+    border-color: var(--ui-line);
+    background: var(--ui-white);
+    color: var(--ui-ink);
+  }
+  .ui-v2 .ui-button--secondary:hover:not(:disabled) { border-color: #d1d5db; background: #f9fafb; }
+  .ui-v2 .ui-button--ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ui-ink);
+  }
+  .ui-v2 .ui-button--ghost:hover:not(:disabled) { background: var(--ui-bg); }
+  .ui-v2 .ui-button--success {
+    border-color: #579171;
+    background: #579171;
+    color: #fff;
+  }
+  .ui-v2 .ui-button--success:hover:not(:disabled) { border-color: #447057; background: #447057; }
+  .ui-v2 .ui-button--danger {
+    border-color: var(--ui-danger);
+    background: var(--ui-danger);
+    color: #fff;
+  }
+  .ui-v2 .ui-button--danger:hover:not(:disabled) { border-color: var(--ui-danger-hover); background: var(--ui-danger-hover); }
+  .ui-v2 .ui-button--icon.ui-button--control {
+    width: var(--ui-control-height);
+    padding: 0;
+  }
+  .ui-v2 .ui-chip {
+    @apply inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors;
+    border-color: #eceef1;
+    background: var(--ui-white);
+    color: var(--ui-sub);
+  }
+  .ui-v2 .ui-chip[aria-pressed="true"] {
+    border-color: var(--ui-blue);
+    background: var(--ui-blue-soft);
+    color: var(--ui-blue);
+    font-weight: 600;
+  }
+}
+
 /* Reset border ala Preflight. tailwind.config mematikan `preflight`, sehingga
    `border-style` default browser (`none`) bertahan dan kelas `border` /
    `border-b` dkk tidak pernah terlihat. Tanpa ini chip, panel modal, dan

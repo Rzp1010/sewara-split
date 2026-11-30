@@ -279,7 +279,7 @@ export default function BookingPage() {
   }
 
   return (
-    <div>
+    <div className="ui-v2">
       {loadError && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
           <span>Gagal memuat data booking. Periksa koneksi lalu muat ulang.</span>

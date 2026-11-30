@@ -10,6 +10,7 @@ export default function SearchableSelect({
   onChange,
   value,
   noSearch,
+  triggerClassName = "",
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -73,7 +74,7 @@ export default function SearchableSelect({
   return (
     <div ref={ref} className="relative w-full">
       <div
-        className="flex min-h-12 w-full items-center justify-between rounded-md border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 leading-[1.6] text-[var(--text-primary)] cursor-pointer transition-colors focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 hover:border-[var(--text-muted)]"
+        className={`flex min-h-12 w-full items-center justify-between rounded-md border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 leading-[1.6] text-[var(--text-primary)] cursor-pointer transition-colors focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 hover:border-[var(--text-muted)] ${triggerClassName}`}
         onClick={() => bukaDropdown()}
       >
         <span
