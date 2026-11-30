@@ -1649,7 +1649,7 @@ export default function StatusPage() {
     <>
       <div className="min-h-full bg-[var(--bg-body)]">
         {modalPerpanjang && <ModalPerpanjang data={modalPerpanjang} onClose={() => setModalPerpanjang(null)} onConfirm={(opsi) => modalPerpanjang.terapkan(opsi)} />}
-        <Modal isOpen={bookingBaruOpen} onClose={() => setBookingBaruOpen(false)} title="Booking baru" size="3xl" closeOnOverlay={false}>
+        <Modal isOpen={bookingBaruOpen} onClose={() => setBookingBaruOpen(false)} title="Booking baru" size="3xl" closeOnOverlay={false} maxHeight="min(760px, 90dvh)" contentClassName="px-0 py-0">
           <FormBookingBaru mode="modal" daftarAktif={trx} notify={notify} confirmChoice={confirmChoice} onSukses={() => { setBookingBaruOpen(false); setRefresh((r) => r + 1); }} onTutup={() => setBookingBaruOpen(false)} />
         </Modal>
         <div className="mb-4">

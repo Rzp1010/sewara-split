@@ -33,7 +33,7 @@ Class utama:
 | Halaman/komponen | Status | Cakupan | Catatan |
 |---|---|---|---|
 | Booking Baru `/dashboard/booking` | Dalam proses | Wrapper `ui-v2`; pemilih produk, DateTimePicker jadwal, tombol `+`, `Masukkan`, `Sekarang`, aksi footer memakai primitive baru | Chip lama belum diarahkan ke `.ui-chip`; audit visual belum dilakukan |
-| Booking Baru modal dari `/dashboard/status` | Dalam proses | Memakai `FormBookingBaru` yang sama, jadi kontrol booking ikut `ui-v2` | Verifikasi modal/scroll/mobile belum dilakukan |
+| Booking Baru modal dari `/dashboard/status` | Dalam proses | Modal status: batas tinggi max 760px/90dvh via prop `maxHeight`, lebar form 600px, radius 14px; padding body modal dinetralkan | Verifikasi visual/scroll pada viewport pendek dan mobile belum dilakukan |
 | Halaman Status Sewa `/dashboard/status` | Dalam proses | Wrapper `ui-v2`; tombol `BTN_*` memakai primitive baru; empat overlay portal diberi wrapper `ui-v2` agar primitive tersedia | Tombol/isi portal belum seluruhnya dimigrasi; perubahan lokal lama tetap ada di file ini; review diff sebelum commit |
 | Kartu Kanban Status Sewa | Dalam proses | Berada di bawah wrapper `ui-v2`, primitive tersedia | Tombol Serahkan/Terima dan kontrol kartu belum diarahkan ke primitive |
 | Modal Edit Transaksi | Belum | Legacy | Bukan scope migrasi ini |
@@ -44,7 +44,7 @@ Class utama:
 
 | Tanggal | Perubahan | Verifikasi |
 |---|---|---|
-| 2026-11-30 | Pondasi `ui-v2` dibuat; kontrol booking utama memakai primitive baru; Status `BTN_*` dan empat overlay portal disambungkan ke scope `ui-v2` | `npm run build` lulus; `git diff --check` bersih; review visual belum |
+| 2026-11-30 | Pondasi `ui-v2` dibuat; kontrol booking utama memakai primitive baru; Status `BTN_*` dan empat overlay portal disambungkan ke scope `ui-v2`; modal Booking Baru di Status mendapat batas 760px/90dvh dan body tanpa padding ekstra | `npm run build` lulus; `git diff --check` bersih; review visual belum |
 
 ## Catatan rilis
 

@@ -1183,7 +1183,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
   return (
     <div className={`ui-v2 ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
       {mode === "page" && <h2 className="mx-auto mb-5 max-w-[680px] text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
-      <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
+      <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px] rounded-[14px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
             <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
               Penyewa
