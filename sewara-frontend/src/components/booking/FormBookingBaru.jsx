@@ -868,12 +868,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               {
                 label: "Gabungkan ke Booking",
                 value: "gabung",
-                bg: "bg-[#579171] text-white",
+                bg: "bg-[var(--color-success)] text-white",
               },
               {
                 label: "Pisah (Buat Booking Baru)",
                 value: "pisah",
-                bg: "bg-[#7181E0] text-white",
+                bg: "bg-[var(--ui-blue)] text-white",
               },
             ],
           );
@@ -1185,11 +1185,11 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
       {mode === "page" && <h2 className="mx-auto mb-5 max-w-[680px] text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
       <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px] rounded-[14px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
               Penyewa
             </h3>
             {blacklistHit && (
-              <div className="mb-4 flex items-start gap-2 rounded-lg border border-solid border-[var(--color-danger-text,#dc2626)] bg-[var(--color-danger-soft,#fef2f2)] px-4 py-3 text-sm text-[var(--color-danger-text,#dc2626)]">
+              <div className="mb-4 flex items-start gap-2 rounded-lg border border-solid border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger-text)]">
                 <svg
                   className="mt-0.5 h-5 w-5 shrink-0"
                   viewBox="0 0 24 24"
@@ -1221,7 +1221,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 <div className="relative">
                   <input
                     id="nama_penyewa"
-                    className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                    className="ui-control"
                     value={namaPenyewa}
                     onChange={(e) => gantiNamaPenyewa(e.target.value)}
                     onBlur={() => setTimeout(() => setShowSaran(false), 150)}
@@ -1272,12 +1272,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                               <span className="font-bold">{m.nama}</span>
                               <span className="flex flex-wrap gap-1">
                                 {m.sumber === "member" && (
-                                  <span className="inline-block rounded text-[10px] px-1.5 py-0.5 bg-[#579171] text-white">
+                                  <span className="inline-flex items-center rounded-full bg-[var(--color-success-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-success-text)]">
                                     Member
                                   </span>
                                 )}
                                 {terBlacklist(blacklistArr, { nama: m.nama, hp: m.hp }) && (
-                                  <span className="inline-block rounded text-[10px] px-1.5 py-0.5 bg-red-600 text-white">
+                                  <span className="inline-flex items-center rounded-full bg-[var(--color-danger-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-danger-text)]">
                                     Blacklist
                                   </span>
                                 )}
@@ -1294,7 +1294,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 {getFITUR().memberPromo && memberDipilih && (
                   <div className="flex items-center gap-2 mt-2">
                     <span
-                      className={`inline-block px-2 py-1 rounded text-xs ${memberDipilih.sumber === "history" ? "bg-[#7181E0] text-white" : "bg-[#579171] text-white"}`}
+                      className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${memberDipilih.sumber === "history" ? "bg-[var(--color-info-soft)] text-[var(--color-info-text)]" : "bg-[var(--color-success-soft)] text-[var(--color-success-text)]"}`}
                     >
                       {memberDipilih.sumber === "member" && "Member: "}
                       {memberDipilih.nama}
@@ -1308,7 +1308,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         setMemberDipilih(null);
                         setPilihSatu(null);
                       }}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent p-0 text-xs text-[#6b7280] transition-colors hover:bg-[#f3f4f6] hover:text-[#111827]"
+                      className="ui-button ui-button--icon ui-button--control ui-button--ghost shrink-0"
                     >
                       ✕
                     </button>
@@ -1354,7 +1354,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   rows={2}
                   value={alamat_penyewa}
                   onChange={(e) => setAlamatPenyewa(e.target.value)}
-                  className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60 resize-y"
+                  className="ui-control min-h-[60px] h-auto resize-y py-2.5 text-left"
                 />
               </div>
             </div>
@@ -1412,7 +1412,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       key={d.jam}
                       type="button"
                       onClick={() => isiDurasi(d.jam)}
-                      className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${selectedDurasi === d.jam ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
+                      aria-pressed={selectedDurasi === d.jam}
+                      className="ui-chip"
                     >
                       {d.label}
                     </button>
@@ -1420,7 +1421,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   <button
                     type="button"
                     onClick={pilihCustom}
-                    className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${showCustom ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
+                    aria-pressed={showCustom}
+                    className="ui-chip"
                   >
                     Custom
                   </button>
@@ -1445,7 +1447,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               </div>
             )}
             {kembaliWaktu && lewatJamTutup(kembaliWaktu) && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--color-warning-text,#b45309)] bg-[var(--color-warning-soft,#fffbeb)] px-3 py-2 text-sm text-[var(--color-warning-text,#b45309)]">
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] px-3 py-2 text-sm text-[var(--color-warning-text)]">
                 <svg
                   className="mt-0.5 h-4 w-4 shrink-0"
                   viewBox="0 0 20 20"
@@ -1468,7 +1470,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
               Barang
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] items-end gap-3 mb-3">
@@ -1554,13 +1556,13 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       <td className="font-semibold py-3 px-2 border-r border-[var(--border-color)] truncate">
                         {c.ref.nama}
                       </td>
-                      <td className="text-xs py-3 px-2 border-r border-[var(--border-color)] text-[#7181E0] max-w-[16rem] break-words whitespace-normal">
+                      <td className="text-xs py-3 px-2 border-r border-[var(--border-color)] text-[var(--ui-blue)] max-w-[16rem] break-words whitespace-normal">
                         {!c.custom && c.ref.jenis === "satuan" ? (
                           <>
                             <button
                               type="button"
                               onClick={() => kunciSNKeranjang()}
-                              className="inline-block max-w-full truncate align-bottom text-xs text-[#4f6fe0] underline decoration-dotted hover:text-[#111827]"
+                              className="inline-block max-w-full truncate align-bottom text-xs text-[var(--ui-blue)] underline decoration-dotted hover:text-[var(--ui-ink)]"
                               title="Klik untuk memilih S/N"
                             >
                               {c.sn ? c.sn : "Pilih S/N"}
@@ -1614,7 +1616,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         )}
                       </td>
                       <td className="text-center py-3 px-2 border-r border-[var(--border-color)]">
-                        <input type="text" inputMode="numeric" value={c.qty} onChange={(e) => ubahQtyKeranjang(idx, e.target.value.replace(/\D/g, ""))} disabled={c.custom} className="w-16 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1 text-center disabled:opacity-60" aria-label={`Jumlah ${c.ref.nama}`} />
+                        <input type="text" inputMode="numeric" value={c.qty} onChange={(e) => ubahQtyKeranjang(idx, e.target.value.replace(/\D/g, ""))} disabled={c.custom} className="ui-control h-8 min-h-8 w-16 px-2 py-1 text-center disabled:opacity-60" aria-label={`Jumlah ${c.ref.nama}`} />
                       </td>
                       <td className="text-right text-[var(--text-primary)] py-3 px-2 border-r border-[var(--border-color)]">
                         {formatRupiah(c.hargaSatuan || 0)}
@@ -1626,12 +1628,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         <button
                           type="button"
                           onClick={() => hapusDariKeranjang(idx)}
-                          className="inline-flex h-8 items-center justify-center rounded-lg bg-transparent px-3 text-[12.5px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
-                          style={{
-                            background: "none",
-                            border: 0,
-                            cursor: "pointer",
-                          }}
+                          className="ui-button ui-button--sm ui-button--danger"
                         >
                           Hapus
                         </button>
@@ -1649,17 +1646,19 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               size="sm"
               footer={
                 <>
-                  <button type="button" onClick={() => setCustomItemOpen(false)} className="inline-flex h-9 items-center justify-center rounded-lg bg-transparent px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:bg-[#f3f4f6]">Batal</button>
-                  <button type="button" onClick={tambahItemCustom} className="inline-flex h-9 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]">Simpan</button>
+                  <button type="button" onClick={() => setCustomItemOpen(false)} className="ui-button ui-button--ghost" style={{ height: "var(--ui-button-md-height)" }}>Batal</button>
+                  <button type="button" onClick={tambahItemCustom} className="ui-button ui-button--primary" style={{ height: "var(--ui-button-md-height)" }}>Simpan</button>
                 </>
               }
             >
-              <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-name">Nama barang</label>
-              <input id="custom-item-name" autoFocus value={customItemName} onChange={(e) => setCustomItemName(e.target.value)} className="mb-4 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]" maxLength={120} />
-              <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-price">Harga</label>
-              <input id="custom-item-price" inputMode="numeric" value={customItemPrice} onChange={(e) => setCustomItemPrice(e.target.value.replace(/\D/g, ""))} className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]" placeholder="0" />
+              <div className="ui-v2">
+                <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-name">Nama barang</label>
+                <input id="custom-item-name" autoFocus value={customItemName} onChange={(e) => setCustomItemName(e.target.value)} className="ui-control mb-2" maxLength={120} />
+                <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-price">Harga</label>
+                <input id="custom-item-price" inputMode="numeric" value={customItemPrice} onChange={(e) => setCustomItemPrice(e.target.value.replace(/\D/g, ""))} className="ui-control" placeholder="0" />
+              </div>
             </Modal>
-            <div className="mt-3 flex items-center justify-between rounded-lg bg-[var(--bg-subtle)] px-4 py-3">
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] px-4 py-3">
               <div>
                 <p className="text-13 text-[var(--text-secondary)] mb-0">Durasi:</p>
                 <p className="text-lg font-bold mb-0">
@@ -1668,7 +1667,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               </div>
               <div className="text-right">
                 <p className="text-13 text-[var(--text-secondary)] mb-0">Total Biaya</p>
-                <p className="text-2xl font-bold mb-0 text-[#579171]">
+                <p className="text-2xl font-bold mb-0 text-[var(--color-success-text)]">
                   {formatRupiah(hitungDiskon(kalkulasi.biaya || 0).biayaAkhir)}
                 </p>
               </div>
@@ -1690,12 +1689,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                                 ` (${d.sumberDiskon})`}
                             </span>
                             {d.persenEfektif > 0 && (
-                              <span className="rounded-full bg-[#7181E0]/10 px-2 py-0.5 text-xs font-semibold text-[#7181E0]">
+                              <span className="rounded-full bg-[var(--ui-blue-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ui-blue)]">
                                 {d.persenEfektif}%
                               </span>
                             )}
                           </span>
-                          <span className="text-danger">
+                          <span className="text-[var(--color-danger-text)]">
                             -{formatRupiah(d.diskonMember)}
                           </span>
                         </div>
@@ -1703,7 +1702,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       {d.diskonPromo > 0 && (
                         <div className="flex items-center justify-between">
                           <span className="text-[var(--text-secondary)]">Diskon Promo</span>
-                          <span className="text-danger">
+                          <span className="text-[var(--color-danger-text)]">
                             -{formatRupiah(d.diskonPromo)}
                           </span>
                         </div>
@@ -1711,22 +1710,18 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       {d.diskonCustom > 0 && (
                         <div className="flex items-center justify-between">
                           <span className="text-[var(--text-secondary)]">Discount Custom</span>
-                          <span className="text-danger">
+                          <span className="text-[var(--color-danger-text)]">
                             -{formatRupiah(d.diskonCustom)}
                           </span>
                         </div>
                       )}
                       <div
-                        className="flex items-center justify-between mt-2"
-                        style={{
-                          borderTop: "1px dashed rgba(87, 145, 113, 0.3)",
-                          paddingTop: 8,
-                        }}
+                        className="flex items-center justify-between mt-2 border-t border-dashed border-[var(--border-color)] pt-2"
                       >
                         <span className="font-semibold text-base">
                           Total Setelah Diskon
                         </span>
-                        <span className="font-bold text-xl text-[#579171]">
+                        <span className="font-bold text-xl text-[var(--color-success-text)]">
                           {formatRupiah(d.biayaAkhir)}
                         </span>
                       </div>
@@ -1736,7 +1731,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 <button
                   type="button"
                   onClick={() => setShowPromoDiskon((v) => !v)}
-                  className="mt-2 inline-flex h-8 items-center rounded-lg bg-transparent px-0 text-left text-[12.5px] font-semibold text-[#111827] hover:underline"
+                  className="ui-button ui-button--sm ui-button--ghost mt-2 px-0 underline-offset-2 hover:underline"
                 >
                   {showPromoDiskon ? "− Promo & Diskon" : "+ Promo & Diskon"}
                 </button>
@@ -1754,14 +1749,14 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             setKodePromoInput(e.target.value.toUpperCase())
                           }
                           placeholder="Masukkan kode promo"
-                          className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                          className="ui-control"
                           autoComplete="off"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={terapkanPromo}
-                        className="inline-flex h-8 items-center justify-center rounded-lg border border-[#111827] bg-[#111827] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
+                        className="ui-button ui-button--sm ui-button--primary"
                       >
                         Terapkan
                       </button>
@@ -1772,7 +1767,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             setPromoDipilih(null);
                             setPilihSatu(null);
                           }}
-                          className="inline-flex h-8 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                          className="ui-button ui-button--sm ui-button--secondary"
                         >
                           Hapus
                         </button>
@@ -1793,7 +1788,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             )
                           }
                           placeholder="0"
-                          className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                          className="ui-control"
                         />
                       </div>
                       <div className="shrink-0">
@@ -1803,7 +1798,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         <select
                           value={diskonCustomTipe}
                           onChange={(e) => setDiskonCustomTipe(e.target.value)}
-                          className="appearance-none border-solid rounded-md block w-[90px] px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                          className="ui-control w-[90px]"
                         >
                           <option value="%">%</option>
                           <option value="Rp">Rp</option>
@@ -1824,14 +1819,16 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                           <button
                             type="button"
                             onClick={() => setPilihSatu("member")}
-                            className={`inline-flex h-8 items-center justify-center rounded-lg border px-3 text-[12.5px] transition-colors ${pilihSatu !== "promo" ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
+                            aria-pressed={pilihSatu !== "promo"}
+                            className="ui-chip"
                           >
                             Diskon Member
                           </button>
                           <button
                             type="button"
                             onClick={() => setPilihSatu("promo")}
-                            className={`inline-flex h-8 items-center justify-center rounded-lg border px-3 text-[12.5px] transition-colors ${pilihSatu === "promo" ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
+                            aria-pressed={pilihSatu === "promo"}
+                            className="ui-chip"
                           >
                             Diskon Promo
                           </button>
@@ -1844,8 +1841,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-          <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">Aksesoris</h3>
           <PanelAksesoris
+            varian="form"
             daftar={printilanDaftar}
             terpilih={printilanTerpilih}
             custom={printilanCustom}
@@ -1863,7 +1860,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           <section
             className="py-5"
           >
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#9ca3af]">
+            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
               Uang Muka / DP <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">(opsional)</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
@@ -1880,7 +1877,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                     setDpJumlah(e.target.value.replace(/\D/g, ""))
                   }
                   placeholder="0"
-                  className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                  className="ui-control"
                 />
               </div>
               <div>
@@ -1893,7 +1890,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       key={m}
                       type="button"
                       onClick={() => setDpMetode(m)}
-                      className={`inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors ${dpMetode === m ? "border-[#4f6fe0] bg-[#e8edfb] font-semibold text-[#4f6fe0]" : "border-[#eceef1] bg-white text-[#6b7280] hover:border-[#c7d2fe] hover:text-[#111827]"}`}
+                      aria-pressed={dpMetode === m}
+                      className="ui-chip"
                     >
                       {m}
                     </button>
@@ -1909,7 +1907,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 <BuktiDropzone value={buktiFile} onChange={setBuktiFile} />
               </div>
             )}
-            <p className="mt-3 rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+            <p className="mt-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               {getSetting("aturan_dp", "bebas") === "wajib"
                 ? "Aturan DP aktif: wajib diisi sebelum booking disimpan."
                 : "Booking tanpa DP tidak terkunci — bisa diambil penyewa lain yang DP lebih cepat."}

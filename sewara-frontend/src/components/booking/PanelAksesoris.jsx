@@ -17,13 +17,7 @@ export default function PanelAksesoris({
   if (!daftar || daftar.length === 0) return null;
   const modal = varian === "modal";
   return (
-    <div
-      className={
-        modal
-          ? "mt-3 bg-[var(--bg-subtle)] rounded-lg p-3"
-          : "mb-4"
-      }
-    >
+    <div className={modal ? "mt-3 rounded-lg bg-[var(--bg-subtle)] p-3" : "ui-v2 mb-4"}>
       {modal ? (
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-2">
           Aksesoris
@@ -42,8 +36,9 @@ export default function PanelAksesoris({
             <input
               type="checkbox"
               checked={terpilih.includes(item)}
+              aria-label={item}
               onChange={(e) => onToggle(item, e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--border-color)] accent-[#7181E0]"
+              className={modal ? "h-4 w-4 rounded border-[var(--border-color)]" : "h-4 w-4 rounded border-[var(--border-color)] accent-[#7181E0]"}
             />
             {item}
           </label>
@@ -64,7 +59,7 @@ export default function PanelAksesoris({
             value={custom}
             onChange={(e) => onChangeCustom(e.target.value)}
             placeholder="Aksesoris lain (pisahkan dengan koma)..."
-            className="w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition-colors focus:border-[#7181E0] focus:ring-2 focus:ring-[#7181E0]/20"
+            className="ui-control"
           />
         </div>
       )}

@@ -24,11 +24,16 @@ import BatalBookingModal from "@/components/BatalBookingModal";
 import FormBookingBaru from "@/components/booking/FormBookingBaru";
 import ModalEditTransaksi from "@/components/booking/ModalEditTransaksi";
 
-import {
-  bangunIndeks,
-  snsRujukLainIdx,
-  getStatusClass,
-} from "@/lib/booking/helpers";
+import { bangunIndeks, snsRujukLainIdx } from "@/lib/booking/helpers";
+
+const kelasStatusBooking = {
+  Booking: "bg-[var(--color-warning-soft)] text-[var(--color-warning-text)]",
+  Disewa: "bg-[var(--color-info-soft)] text-[var(--color-info-text)]",
+  Mendekati: "bg-[var(--color-warning-soft)] text-[var(--color-warning-text)]",
+  Telat: "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]",
+  "Belum Selesai": "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]",
+  Selesai: "bg-[var(--color-success-soft)] text-[var(--color-success-text)]",
+};
 
 export default function BookingPage() {
   const { notify, confirm, confirmChoice } = useNotify();
@@ -281,12 +286,12 @@ export default function BookingPage() {
   return (
     <div className="ui-v2">
       {loadError && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger-text)]">
           <span>Gagal memuat data booking. Periksa koneksi lalu muat ulang.</span>
           <button
             type="button"
             onClick={() => setRefresh((r) => r + 1)}
-            className="inline-flex h-8 items-center justify-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+            className="ui-button ui-button--sm ui-button--danger"
           >
             Muat ulang
           </button>
@@ -305,53 +310,29 @@ export default function BookingPage() {
         </div>
 
         <div
-          className="flex flex-col lg:col-span-2"
-          style={{
-            minHeight: 0,
-            height: tinggiJadwal ? tinggiJadwal : undefined,
-            overflow: "hidden",
-          }}
+          className="flex flex-col overflow-hidden lg:col-span-2"
+          style={{ minHeight: 0, height: tinggiJadwal || undefined }}
         >
-          <div
-            className="bg-[var(--bg-surface)] border rounded-xl shadow-lg border-[var(--border-color)] border-2 p-0"
-            style={{
-              flex: 1,
-              minHeight: 0,
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
+          <div className="flex flex-col min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm">
+            <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between gap-2 px-4 py-3">
-              <h3
-                className="text-base font-semibold mb-0"
-                style={{ fontSize: 18 }}
-              >
+              <h3 className="text-lg font-semibold mb-0 text-[var(--text-primary)]">
                 Jadwal Aktif
               </h3>
               <input
                 value={cariJadwal}
                 onChange={(e) => setCariJadwal(e.target.value)}
                 placeholder="Cari penyewa..."
-                className="appearance-none border-solid rounded-md block w-full px-3 py-2.5 text-[14px] outline-none transition-colors duration-200 border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
-                style={{ maxWidth: 190 }}
+                className="ui-control max-w-[190px]"
+                style={{ height: "var(--ui-control-height)", minHeight: "var(--ui-control-height)" }}
               />
             </div>
-            <div
-              style={{
-                flex: 1,
-                minHeight: 0,
-                overflowY: "auto",
-                padding: 12,
-              }}
-            >
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
               {(() => {
                 const { isCari, tampil, total } = jadwalAktif;
                 if (total === 0) {
                   return (
-                    <div
-                      className="text-center text-13 text-[var(--text-secondary)]"
-                      style={{ padding: "24px 0", fontStyle: "italic" }}
-                    >
+                    <div className="py-6 text-center text-sm italic text-[var(--text-secondary)]">
                       Tidak ada jadwal aktif.
                     </div>
                   );
@@ -361,21 +342,11 @@ export default function BookingPage() {
                     {tampil.map((t) => (
                       <div
                         key={t.id}
-                        className="bg-[var(--bg-surface)] border-2 border-solid border-[var(--border-color)] rounded-xl shadow-sm p-4 mb-2 hover:border-[var(--border-color)] transition-colors"
-                        style={{ cursor: "pointer" }}
+                        className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 mb-2 shadow-sm transition-colors hover:border-[var(--ui-blue)]"
                       >
-                        <div
-                          className="flex items-center justify-between mb-2 gap-2"
-                          style={{ alignItems: "flex-start" }}
-                        >
+                        <div className="flex items-start justify-between mb-2 gap-2">
                           <div>
-                            <p
-                              className="text-[var(--text-secondary)] mb-0"
-                              style={{
-                                fontFamily: "ui-monospace, monospace",
-                                fontSize: 10,
-                              }}
-                            >
+                            <p className="font-mono text-[10px] text-[var(--text-muted)] mb-0">
                               {t.no_invoice}
                             </p>
                             <p className="font-bold mb-0">{t.penyewa}</p>
@@ -384,59 +355,37 @@ export default function BookingPage() {
                             </p>
                           </div>
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs ${getStatusClass(t.status)}`}
+                            className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${kelasStatusBooking[t.status] || "bg-[var(--bg-subtle)] text-[var(--text-primary)]"}`}
                           >
                             {t.status}
                           </span>
                         </div>
-                        <div
-                          className="flex flex-col gap-1 text-xs text-[var(--text-secondary)] mb-2"
-                          style={{ lineHeight: 1.6 }}
-                        >
+                        <div className="flex flex-col gap-1 text-xs leading-relaxed text-[var(--text-secondary)] mb-2">
                           {(t.items || []).map((i, idx) => (
-                            <div
-                              key={idx}
-                              style={{
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
+                            <div key={idx} className="truncate">
                               • {i.qty}x {i.ref?.nama ?? "(barang tidak ditemukan)"}{" "}
                               {i.ref?.jenis === "satuan" ? `[${i.sn}]` : ""}
                             </div>
                           ))}
                         </div>
                         <div className="text-xs text-[var(--text-secondary)] mb-3">
-                          <span className="text-[#7181E0]">
+                          <span className="text-[var(--ui-blue)]">
                             Ambil: {formatTanggal(t.waktu_ambil_rencana)}
                           </span>
-                          <span style={{ margin: "0 4px" }}>→</span>
-                          <span className="text-danger">
+                          <span className="px-1" aria-hidden="true">→</span>
+                          <span className="text-[var(--color-danger-text)]">
                             Kembali: {formatTanggal(t.waktu_kembali_rencana)}
                           </span>
                           <br />
-                          <span
-                            style={{
-                              background: "#f8fafc",
-                              borderRadius: 6,
-                              padding: "0 4px",
-                            }}
-                          >
+                          <span className="rounded bg-[var(--bg-inset)] px-1 text-[var(--text-secondary)]">
                             {t.durasi_teks}
                           </span>
                         </div>
                         {(() => {
                           const pay = hitungPembayaran(t);
-                          const cls =
-                            pay.status === "Lunas"
-                              ? "bg-[#579171] text-white"
-                              : pay.status === "DP"
-                                ? "bg-blue-500 text-white"
-                                : "bg-[#F04438] text-white";
                           return (
                             <span
-                              className={`inline-block px-2 py-1 rounded text-xs ${cls}`}
+                              className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${pay.status === "Lunas" ? "bg-[var(--color-success-soft)] text-[var(--color-success-text)]" : pay.status === "Belum Bayar" ? "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]" : "bg-[var(--color-info-soft)] text-[var(--color-info-text)]"}`}
                             >
                               {pay.label}
                               {pay.status === "Belum Bayar" && pay.label !== "Gratis"
@@ -449,7 +398,7 @@ export default function BookingPage() {
                           <button
                             type="button"
                             onClick={() => bukaEditModal(t)}
-                            className="inline-flex h-8 flex-1 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                            className="ui-button ui-button--sm ui-button--secondary flex-1"
                           >
                             Edit
                           </button>
@@ -459,7 +408,7 @@ export default function BookingPage() {
                               const penuh = await getTransactionById(t.id);
                               if (penuh) setCetakData(penuh);
                             }}
-                            className="inline-flex h-8 flex-1 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-semibold text-[#111827] transition-colors hover:border-[#d1d5db] hover:bg-[#f9fafb]"
+                            className="ui-button ui-button--sm ui-button--secondary flex-1"
                           >
                             Invoice
                           </button>
@@ -468,13 +417,7 @@ export default function BookingPage() {
                     ))}
                     {!isCari && total > 50 && (
                       <div
-                        className="text-center text-xs font-semibold text-[var(--text-secondary)]"
-                        style={{
-                          background: "#f8fafc",
-                          padding: 12,
-                          borderRadius: 12,
-                          marginTop: 8,
-                        }}
+                        className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3 text-center text-xs font-semibold text-[var(--text-secondary)]"
                       >
                         +{total - 50} jadwal lainnya — gunakan pencarian di atas
                       </div>
@@ -482,6 +425,7 @@ export default function BookingPage() {
                   </>
                 );
               })()}
+            </div>
             </div>
           </div>
         </div>
