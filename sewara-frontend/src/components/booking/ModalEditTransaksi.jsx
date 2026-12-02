@@ -18,6 +18,8 @@ import {
   getNamaInvoice,
   getPelangganSuggestions,
   getPromoCodes,
+  validasiPromo,
+  pakaiPromo,
   promoSudahKadaluarsa,
 } from "@/lib/db";
 import {
@@ -60,13 +62,26 @@ export default function ModalEditTransaksi({
   onSaved = () => {},
   onBatalkan = null,
 }) {
-  const { notify } = useNotify();
+  const { notify, confirmChoice } = useNotify();
 
   // Data pendukung: pakai kiriman halaman kalau ada, kalau tidak ambil sendiri.
   const [inv, setInv] = useState(invAwal || []);
   const [trxAll, setTrxAll] = useState(trxAwal || []);
   const [daftarMember, setDaftarMember] = useState([]);
   const [daftarPromo, setDaftarPromo] = useState([]);
+  const diskonCustomLama = Math.max(0, Number(trx.diskon?.diskonCustom) || 0);
+  const diskonTersimpanAda = Number(trx.diskon?.totalDiskon) > 0;
+  const customNilaiAwal = String(trx.diskon?.diskonCustomNilai ?? diskonCustomLama);
+  const customTipeAwal = trx.diskon?.diskonCustomTipe || "Rp";
+  const [memberDiskonId, setMemberDiskonId] = useState(trx.diskon?.memberId ? String(trx.diskon.memberId) : "");
+  const [kodePromoInput, setKodePromoInput] = useState(trx.diskon?.kodePromo || "");
+
+  const [kodePromoEdit, setKodePromoEdit] = useState(trx.diskon?.kodePromo || "");
+  const [promoTerapkanUlang, setPromoTerapkanUlang] = useState(false);
+  const [diskonCustomInput, setDiskonCustomInput] = useState(String(trx.diskon?.diskonCustomNilai ?? diskonCustomLama));
+  const [diskonCustomTipe, setDiskonCustomTipe] = useState(trx.diskon?.diskonCustomTipe || "Rp");
+  const [pilihSatu, setPilihSatu] = useState(trx.diskon?.pilihSatu || (trx.diskon?.diskonPromo > 0 ? "promo" : "member"));
+  const [diskonCustomDirty, setDiskonCustomDirty] = useState(false);
   const [aturanDiskon, setAturanDiskon] = useState({
     stack: "terbesar",
     maksPersen: 100,
@@ -113,7 +128,14 @@ export default function ModalEditTransaksi({
     items: trx.items || [],
     printilan: trx.printilan?.terpilih || [],
     printilanCustom: trx.printilan?.custom || "",
-  }), [trx]);
+    diskon: {
+      memberDiskonId: trx.diskon?.memberId ? String(trx.diskon.memberId) : "",
+      kodePromoEdit: trx.diskon?.kodePromo || "",
+      diskonCustomInput: customNilaiAwal,
+      diskonCustomTipe: customTipeAwal,
+      diaktifkan: diskonTersimpanAda,
+    },
+  }), [trx, diskonTersimpanAda, customNilaiAwal, customTipeAwal]);
   const adaPerubahan = useMemo(() => JSON.stringify({
     penyewa: editForm.penyewa || "",
     hp_penyewa: hpNormal(editForm.hp_penyewa || ""),
@@ -124,10 +146,20 @@ export default function ModalEditTransaksi({
     items: editItems,
     printilan: editPrintilanTerpilih,
     printilanCustom: editPrintilanCustom,
-  }) !== snapshotAwal, [editForm, editItems, editPrintilanTerpilih, editPrintilanCustom, snapshotAwal]);
+    diskon: {
+      memberDiskonId,
+      kodePromoEdit,
+      diskonCustomInput,
+      diskonCustomTipe,
+      diaktifkan: diskonTersimpanAda || Boolean(memberDiskonId || kodePromoEdit || (diskonCustomDirty && Number(diskonCustomInput))),
+    },
+  }) !== snapshotAwal, [editForm, editItems, editPrintilanTerpilih, editPrintilanCustom, memberDiskonId, kodePromoEdit, diskonCustomInput, diskonCustomTipe, diskonCustomDirty, diskonTersimpanAda, snapshotAwal]);
   const adaPembayaran =
     Number(trx.total_akhir || 0) <= 0 && Number(trx.diskon?.totalDiskon || 0) > 0 ||
     (trx.pembayaran?.riwayatBayar || []).some((bayar) => Number(bayar.jumlah) > 0);
+  const memberDiskonTerpilih = daftarMember.find((member) => String(member.id) === memberDiskonId) || null;
+  const promoTerpilih = daftarPromo.find((promo) => String(promo.kode || "").toUpperCase() === kodePromoEdit.toUpperCase()) || null;
+  const promoBerubah = (trx.diskon?.kodePromo || "") !== (kodePromoEdit || "");
 
   useEffect(() => {
     let aktif = true;
@@ -174,12 +206,31 @@ export default function ModalEditTransaksi({
 
   const indeks = useMemo(() => bangunIndeks(trxAll, inv), [trxAll, inv]);
 
-  function hitungStokBebas(item, mulaiISO, selesaiISO, kecualiId) {
-    return hitungStokIdx(indeks, item, mulaiISO, selesaiISO, kecualiId);
-  }
-
   function snsBebasCepat(idBarang, mulaiISO, selesaiISO, kecualiId) {
     return snsBebasIdx(indeks, idBarang, mulaiISO, selesaiISO, kecualiId);
+  }
+
+  async function terapkanPromoEdit() {
+    const kode = kodePromoInput.trim().toUpperCase();
+    const promo = daftarPromo.find((item) => String(item.kode || "").toUpperCase() === kode);
+    if (!promo) return notify("Kode promo tidak valid atau tidak ditemukan.", "error");
+    const validasi = await validasiPromo(promo.id);
+    if (!validasi.ok) return notify(validasi.error || "Kode promo tidak valid atau sudah tidak berlaku.", "error");
+    const durasiEdit = hitungDurasi(editForm.waktu_ambil_rencana?.toISOString(), editForm.waktu_kembali_rencana?.toISOString());
+    if (durasiEdit.error) return notify(durasiEdit.error, "error");
+    const biaya = (editItems || []).reduce((total, item) => total + hitungSubtotal(item, durasiEdit) * (Number(item.qty) || 0), 0);
+    const now = Date.now();
+    const dari = promo.berlaku_dari ? new Date(promo.berlaku_dari).getTime() : null;
+    const sampai = promo.berlaku_sampai ? new Date(promo.berlaku_sampai).getTime() : null;
+    if ((dari && now < dari) || (sampai && now > sampai) || (promo.kuota != null && Number(promo.terpakai || 0) >= Number(promo.kuota)) || biaya < aturanDiskon.minTransaksi)
+      return notify("Kode promo tidak valid atau tidak memenuhi syarat transaksi.", "error");
+    setKodePromoEdit(promo.kode);
+    setKodePromoInput(promo.kode);
+    setMemberDiskonId("");
+    setDiskonCustomDirty(true);
+    setDiskonCustomInput("0");
+    setPromoTerapkanUlang(true);
+    setPilihSatu(null);
   }
 
   function buildPrintilanSnapshot(terpilih, custom) {
@@ -204,7 +255,7 @@ export default function ModalEditTransaksi({
       inv.map((item) => [
         item.id,
         pakaiPeriodeE
-          ? hitungStokBebas(item, mulaiE, selesaiE, trx?.id)
+          ? hitungStokIdx(indeks, item, mulaiE, selesaiE, trx?.id)
           : getStok(item, inv),
       ]),
     );
@@ -240,7 +291,7 @@ export default function ModalEditTransaksi({
     indeks,
     editForm.waktu_ambil_rencana,
     editForm.waktu_kembali_rencana,
-    trx?.id,
+    trx.id,
   ]);
 
   function tambahEditItem() {
@@ -528,48 +579,77 @@ export default function ModalEditTransaksi({
         totalBiaya += item.subtotal;
       });
 
-      const memberLama = t.diskon?.memberId
-        ? daftarMember.find((m) => m.id === t.diskon.memberId)
-        : null;
-      const promoLama = t.diskon?.kodePromo
-        ? daftarPromo.find((p) => p.kode === t.diskon.kodePromo)
-        : null;
-      const memberCocok = daftarMember.find(
-        (member) =>
-          member.sumber === "member" &&
-          member.status === "aktif" &&
-          String(member.nama || "").trim().toLowerCase() === String(editForm.penyewa || "").trim().toLowerCase() &&
-          hpNormal(member.hp) &&
-          hpNormal(member.hp) === hpNormal(editForm.hp_penyewa),
-      );
-      const memberDiskon = memberCocok || memberLama;
-      const dEdit = adaPembayaran
-        ? {
-            totalDiskon: Number(t.diskon?.totalDiskon) || 0,
-            biayaAkhir: Math.max(0, totalBiaya - (Number(t.diskon?.totalDiskon) || 0)),
-            diskonMember: Number(t.diskon?.diskonMember) || 0,
-            diskonPromo: Number(t.diskon?.diskonPromo) || 0,
-            persenEfektif: Number(t.diskon?.memberPersen) || 0,
-            sumberDiskon: t.diskon?.memberSumber || null,
-          }
-        : hitungDiskonMurni(totalBiaya, {
-            member: memberDiskon,
-            promo: promoLama,
-            totalJam: dur.totalJam,
-            aturanDiskon,
-            now: Date.now(),
-            fiturMemberPromo: getFITUR().memberPromo,
-            promoKadaluarsa: promoSudahKadaluarsa,
-          });
-      const totalBaru = dEdit.biayaAkhir + (t.denda || 0);
-      if (adaPembayaran && totalBaru !== Number(t.total_akhir || 0)) {
-        const lanjut = window.confirm(
-          `Total berubah dari ${formatRupiah(t.total_akhir || 0)} menjadi ${formatRupiah(totalBaru)}. Pembayaran yang sudah tercatat tetap ${formatRupiah((t.pembayaran?.riwayatBayar || []).reduce((jumlah, bayar) => jumlah + (Number(bayar.jumlah) || 0), 0))}. Lanjutkan?`,
-        );
-        if (!lanjut) return;
+      const memberDiskon = memberDiskonTerpilih;
+      const promoDiskon = kodePromoEdit ? promoTerpilih : null;
+      if (kodePromoEdit && !promoDiskon) return notify("Promo yang dipilih tidak tersedia. Terapkan ulang atau hapus promo.", "error");
+      const now = Date.now();
+      if (promoDiskon && promoBerubah && !promoTerapkanUlang) return notify("Terapkan ulang promo yang dipilih sebelum menyimpan.", "error");
+      if (promoBerubah && !promoDiskon && t.diskon?.kodePromo) return notify("Gunakan tombol Hapus untuk menghapus promo aktif.", "error");
+      if (promoDiskon && (promoBerubah || promoTerapkanUlang)) {
+        const validasi = await validasiPromo(promoDiskon.id);
+        if (!validasi.ok) return notify(validasi.error || "Promo tidak valid atau kuotanya habis.", "error");
+        if ((promoDiskon.kuota != null && Number(promoDiskon.terpakai || 0) >= Number(promoDiskon.kuota)) || totalBiaya < aturanDiskon.minTransaksi)
+          return notify("Promo tidak memenuhi kuota atau minimum transaksi.", "error");
       }
-
+      const diskonEditDiaktif = getFITUR().memberPromo && (diskonTersimpanAda || Boolean(memberDiskonId || kodePromoEdit || promoTerapkanUlang || diskonCustomDirty));
+      const customHitung = !diskonEditDiaktif ? "0" : diskonCustomDirty ? diskonCustomInput : String(diskonCustomLama || "");
+      const customTipeHitung = diskonCustomDirty ? diskonCustomTipe : "Rp";
+      const pilihDiskon = (member) => hitungDiskonMurni(totalBiaya, {
+        member,
+        promo: promoDiskon,
+        totalJam: dur.totalJam,
+        aturanDiskon,
+        pilihSatu,
+        diskonCustomInput: customHitung,
+        diskonCustomTipe: customTipeHitung,
+        now,
+        fiturMemberPromo: getFITUR().memberPromo,
+        promoKadaluarsa: promoSudahKadaluarsa,
+      });
+      let dEdit = diskonEditDiaktif
+        ? pilihDiskon(memberDiskon)
+        : { totalDiskon: 0, biayaAkhir: totalBiaya, diskonMember: 0, diskonPromo: 0, diskonCustom: 0, persenEfektif: 0, sumberDiskon: null };
+      if (diskonEditDiaktif && aturanDiskon.stack === "satu" && memberDiskon && promoDiskon && !pilihSatu)
+        return notify("Pilih Diskon Member atau Diskon Promo sebelum menyimpan.", "error");
+      if (diskonEditDiaktif && promoDiskon && dEdit.diskonPromo === 0)
+        return notify("Promo tidak memenuhi syarat transaksi saat ini.", "error");
+      const dendaLama = Number(t.denda) || 0;
+      const totalBaru = dEdit.biayaAkhir + dendaLama;
+      const pembayaranTercatat = (t.pembayaran?.riwayatBayar || []).reduce((jumlah, bayar) => jumlah + (Number(bayar.jumlah) || 0), 0);
+      const diskonBaru = diskonEditDiaktif ? {
+        memberId: memberDiskon?.id || null,
+        memberNama: memberDiskon?.nama || null,
+        diskonMember: dEdit.diskonMember,
+        memberPersen: dEdit.persenEfektif,
+        memberSumber: dEdit.sumberDiskon,
+        kodePromo: promoDiskon?.kode || null,
+        pilihSatu: aturanDiskon.stack === "satu" ? pilihSatu : null,
+        diskonPromo: dEdit.diskonPromo,
+        diskonCustomNilai: Number(String(customHitung).replace(/\D/g, "")) || 0,
+        diskonCustomTipe: customTipeHitung,
+        diskonCustom: dEdit.diskonCustom,
+        totalDiskon: dEdit.totalDiskon,
+        biayaAsli: totalBiaya,
+      } : null;
+      const diskonTersimpanBaru = diskonEditDiaktif && dEdit.totalDiskon > 0 ? diskonBaru : null;
+      const biayaAkhirBaru = dEdit.biayaAkhir;
+      const perubahan = [
+        JSON.stringify(editItemsBaru) !== JSON.stringify(t.items || []) && "barang/jumlah",
+        (editForm.penyewa !== t.penyewa || hpNormal(editForm.hp_penyewa) !== hpNormal(t.hp_penyewa) || editForm.alamat_penyewa !== (t.alamat_penyewa || "")) && "identitas penyewa",
+        JSON.stringify(editForm.jaminan_sewa || []) !== JSON.stringify(parseJaminan(t.jaminan_sewa)) && "jaminan",
+        ambil !== (t.waktu_ambil_rencana || "") || kembali !== (t.waktu_kembali_rencana || "") ? "jadwal" : false,
+        JSON.stringify(diskonTersimpanBaru) !== JSON.stringify(t.diskon || null) && "diskon",
+        JSON.stringify(editPrintilanTerpilih) !== JSON.stringify(t.printilan?.terpilih || []) || editPrintilanCustom !== (t.printilan?.custom || "") ? "aksesoris" : false,
+      ].filter(Boolean);
+      if (perubahan.length === 0) return;
+      const konfirmasi = await confirmChoice(
+        `Perubahan: ${perubahan.join(", ")}.\nTotal lama: ${formatRupiah(t.total_akhir || 0)}\nTotal baru: ${formatRupiah(totalBaru)}\nPembayaran tercatat tetap: ${formatRupiah(pembayaranTercatat)}. Simpan semua perubahan?`,
+        [{ label: "Batal", value: "batal", bg: "bg-red-600 hover:bg-red-700" }, { label: "Simpan perubahan", value: "simpan" }],
+      );
+      if (konfirmasi !== "simpan") return;
       const namaPelayan = (await getNamaInvoice()) || "-";
+      const biayaTersimpan = Number(t.biaya) || (Number(t.total_akhir || 0) - (Number(t.denda) || 0));
+      const perubahanFinansial = biayaAkhirBaru !== biayaTersimpan || totalBaru !== Number(t.total_akhir || 0) || JSON.stringify(diskonTersimpanBaru) !== JSON.stringify(t.diskon || null);
       const trxBaru = {
         ...t,
         items: editItemsBaru,
@@ -580,24 +660,10 @@ export default function ModalEditTransaksi({
         waktu_ambil_rencana: ambil,
         waktu_kembali_rencana: kembali,
         durasi_teks: dur.durasi_teks,
-        biaya: dEdit.biayaAkhir,
+        biaya: biayaAkhirBaru,
         total_akhir: totalBaru,
-        diskon: adaPembayaran
-          ? t.diskon
-          : dEdit.totalDiskon > 0
-            ? {
-                memberId: memberDiskon?.id || null,
-                memberNama: memberDiskon?.nama || null,
-                diskonMember: dEdit.diskonMember,
-                memberPersen: dEdit.persenEfektif,
-                memberSumber: dEdit.sumberDiskon,
-                kodePromo: promoLama?.kode || null,
-                diskonPromo: dEdit.diskonPromo,
-                totalDiskon: dEdit.totalDiskon,
-                biayaAsli: totalBiaya,
-              }
-            : null,
-        konfirmasi_perubahan_total: adaPembayaran,
+        diskon: diskonTersimpanBaru,
+        konfirmasi_perubahan_total: adaPembayaran && perubahanFinansial,
         riwayatDilayani: [
           ...(t.riwayatDilayani || []),
           { aksi: "edit", nama: namaPelayan, tgl: new Date().toISOString() },
@@ -614,6 +680,10 @@ export default function ModalEditTransaksi({
           getLastDbError() || "Gagal memperbarui jadwal. Silakan coba lagi.",
           "error",
         );
+      if (promoDiskon && (promoBerubah || promoTerapkanUlang)) {
+        const hasilPromo = await pakaiPromo(promoDiskon.id);
+        if (!hasilPromo.ok) notify(`Transaksi tersimpan, tetapi kuota promo gagal diperbarui: ${hasilPromo.error}`, "warning");
+      }
       if (!(await updateInventory(invUpdate)))
         return notify(
           "Jadwal tersimpan, tapi gagal memperbarui stok. Cek inventaris!",
@@ -648,9 +718,12 @@ export default function ModalEditTransaksi({
           <div
             onClick={(e) => e.stopPropagation()}
             className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border-2 border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-transaction-title"
           >
             <div className="mb-4 flex items-center justify-between px-6 pt-6">
-              <h3 className="text-lg font-semibold">
+              <h3 id="edit-transaction-title" className="text-lg font-semibold">
                 Edit Booking
                 <span className="ml-2 text-sm font-normal text-[var(--text-secondary)]">
                   {editForm.penyewa || trx.no_invoice}
@@ -885,6 +958,38 @@ export default function ModalEditTransaksi({
                   </tbody>
                 </table>
               </div>
+
+              {getFITUR().memberPromo && (
+                <section className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3">
+                  <h4 className="mb-3 text-sm font-semibold">Diskon</h4>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Member</label>
+                      <select value={memberDiskonId} onChange={(e) => setMemberDiskonId(e.target.value)} className="w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm">
+                        <option value="">Tanpa diskon member</option>
+                        {daftarMember.filter((m) => m.sumber === "member" && m.status === "aktif").map((m) => <option key={m.id} value={m.id}>{m.nama} — {m.diskon_persen || 0}%</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Kode promo</label>
+                      <div className="flex gap-2">
+                        <input value={kodePromoInput} onChange={(e) => setKodePromoInput(e.target.value.toUpperCase())} placeholder="Masukkan kode promo" className="min-w-0 flex-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm" />
+                        <button type="button" onClick={terapkanPromoEdit} className="rounded-md bg-[#7181E0] px-3 py-2 text-xs font-semibold text-white">Terapkan</button>
+                        {kodePromoEdit && <button type="button" onClick={() => { setKodePromoEdit(""); setKodePromoInput(""); setPromoTerapkanUlang(false); setPilihSatu(null); }} className="rounded-md border border-[var(--border-color)] px-3 py-2 text-xs">Hapus</button>}
+                      </div>
+                      {promoTerpilih && <p className="mt-1 text-xs text-[var(--text-secondary)]">Aktif: {promoTerpilih.kode} ({promoTerpilih.diskon_persen}%)</p>}
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Diskon custom</label>
+                      <div className="flex gap-2">
+                        <input value={diskonCustomInput} onChange={(e) => { setDiskonCustomDirty(true); setDiskonCustomInput(e.target.value.replace(/\D/g, "")); }} inputMode="numeric" className="min-w-0 flex-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm" placeholder="0" />
+                        <select value={diskonCustomTipe} onChange={(e) => { setDiskonCustomDirty(true); setDiskonCustomTipe(e.target.value); }} className="rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm"><option value="%">%</option><option value="Rp">Rp</option></select>
+                      </div>
+                    </div>
+                  </div>
+                  {aturanDiskon.stack === "satu" && memberDiskonTerpilih && promoTerpilih && <div className="mt-3 flex gap-2"><button type="button" onClick={() => setPilihSatu("member")} aria-pressed={pilihSatu === "member"} className="rounded-md border px-3 py-1.5 text-xs">Pakai member</button><button type="button" onClick={() => setPilihSatu("promo")} aria-pressed={pilihSatu === "promo"} className="rounded-md border px-3 py-1.5 text-xs">Pakai promo</button></div>}
+                </section>
+              )}
 
               {/* Tambah Barang */}
               <details className="mt-3 rounded-xl border-2 border-solid border-[#7181E0] bg-[#7181E0]/10 p-3">
