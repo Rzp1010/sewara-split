@@ -111,16 +111,12 @@ const STATUS_CONFIG = {
     headerText: "#fff",
   },
 };
-const BTN_PRIMARY =
-  "inline-flex items-center justify-center rounded-lg bg-[#7181E0] hover:bg-[#5d6fcc] px-4 py-2 text-sm font-medium text-white transition-colors border-0 focus:outline-none focus:ring-2 focus:ring-[#7181E0]/40";
-const BTN_SUCCESS =
-  "inline-flex items-center justify-center rounded-lg bg-[#579171] hover:bg-[#447057] px-4 py-2 text-sm font-medium text-white transition-colors border-0 focus:outline-none focus:ring-2 focus:ring-[#579171]/40";
-const BTN_DANGER =
-  "inline-flex items-center justify-center rounded-lg bg-[#F04438] hover:bg-[#d03a2f] px-4 py-2 text-sm font-medium text-white transition-colors border-0 focus:outline-none focus:ring-2 focus:ring-[#F04438]/40";
-const BTN_SECONDARY =
-  "inline-flex items-center justify-center rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors border border-[var(--border-color)] focus:outline-none";
-const BTN_GHOST =
-  "inline-flex items-center justify-center rounded-lg bg-transparent hover:bg-[var(--bg-subtle)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors border-0 focus:outline-none";
+const BTN_PRIMARY = "ui-button ui-button--primary";
+const BTN_SUCCESS = "ui-button ui-button--success";
+const BTN_DANGER = "ui-button ui-button--danger";
+const BTN_SECONDARY = "ui-button ui-button--secondary";
+const BTN_GHOST = "ui-button ui-button--ghost";
+const BTN_PORTAL = "ui-v2";
 
 const fmtYMD = (d) =>
   d
@@ -321,27 +317,13 @@ export default function StatusPage() {
         window.localStorage.getItem(filterSettingsKey) || "null",
       );
       if (tersimpan && typeof tersimpan === "object") {
-        if (
-          ["hari_ini", "7_hari", "30_hari", "semua", "kustom"].includes(
-            tersimpan.rentangKunci,
-          )
-        )
-          setRentangKunci(tersimpan.rentangKunci);
-        if (typeof tersimpan.kustomMulai === "string")
-          setKustomMulai(tersimpan.kustomMulai);
-        if (typeof tersimpan.kustomAkhir === "string")
-          setKustomAkhir(tersimpan.kustomAkhir);
-        if (["semua", "sudah", "belum"].includes(tersimpan.filterWaktuAmbil))
-          setFilterWaktuAmbil(tersimpan.filterWaktuAmbil);
-        if (
-          ["ambil_terdekat", "ambil_terjauh", "nama_az", "nama_za"].includes(
-            tersimpan.sortKunci,
-          )
-        )
-          setUrutkan(tersimpan.sortKunci);
-        if (typeof tersimpan.sembunyikanRiwayat === "boolean")
-          setSembunyikanRiwayat(tersimpan.sembunyikanRiwayat);
-        if (typeof tersimpan.cariQ === "string") setCariQ(tersimpan.cariQ);
+        if (["hari_ini", "7_hari", "30_hari", "semua", "kustom"].includes(tersimpan.rentangKunci)) setTimeout(() => setRentangKunci(tersimpan.rentangKunci), 0);
+        if (typeof tersimpan.kustomMulai === "string") setTimeout(() => setKustomMulai(tersimpan.kustomMulai), 0);
+        if (typeof tersimpan.kustomAkhir === "string") setTimeout(() => setKustomAkhir(tersimpan.kustomAkhir), 0);
+        if (["semua", "sudah", "belum"].includes(tersimpan.filterWaktuAmbil)) setTimeout(() => setFilterWaktuAmbil(tersimpan.filterWaktuAmbil), 0);
+        if (["ambil_terdekat", "ambil_terjauh", "nama_az", "nama_za"].includes(tersimpan.sortKunci)) setTimeout(() => setUrutkan(tersimpan.sortKunci), 0);
+        if (typeof tersimpan.sembunyikanRiwayat === "boolean") setTimeout(() => setSembunyikanRiwayat(tersimpan.sembunyikanRiwayat), 0);
+        if (typeof tersimpan.cariQ === "string") setTimeout(() => setCariQ(tersimpan.cariQ), 0);
       }
     } catch (error) {
       console.warn("Gagal memuat filter status sewa", error);
@@ -1647,9 +1629,9 @@ export default function StatusPage() {
 
   return (
     <>
-      <div className="min-h-full bg-[var(--bg-body)]">
+      <div className="ui-v2 min-h-full bg-[var(--bg-body)]">
         {modalPerpanjang && <ModalPerpanjang data={modalPerpanjang} onClose={() => setModalPerpanjang(null)} onConfirm={(opsi) => modalPerpanjang.terapkan(opsi)} />}
-        <Modal isOpen={bookingBaruOpen} onClose={() => setBookingBaruOpen(false)} title="Booking baru" size="3xl" closeOnOverlay={false} maxHeight="min(760px, 90dvh)" contentClassName="px-0 py-0">
+        <Modal isOpen={bookingBaruOpen} onClose={() => setBookingBaruOpen(false)} title="Booking baru" size="3xl" closeOnOverlay={false} maxHeight="min(760px, 90dvh)" className="booking-create-modal" contentClassName="px-0 py-0">
           <FormBookingBaru mode="modal" daftarAktif={trx} notify={notify} confirmChoice={confirmChoice} onSukses={() => { setBookingBaruOpen(false); setRefresh((r) => r + 1); }} onTutup={() => setBookingBaruOpen(false)} />
         </Modal>
         <div className="mb-4">
@@ -1866,7 +1848,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setDetailTrx(null)}
-                className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
               >
                 <div
                   className="flex items-center justify-center"
@@ -2208,7 +2190,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setBayarTrx(null)}
-                className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
@@ -2406,7 +2388,7 @@ export default function StatusPage() {
         kondisiModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+            className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
           >
             <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-[var(--bg-surface)] shadow-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] p-6">
@@ -2684,7 +2666,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setEditBayarIdx(null)}
-                className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
