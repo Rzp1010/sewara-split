@@ -6,10 +6,10 @@ import { TANPA_JAMINAN } from "@/lib/booking/helpers";
  * Pemilih jaminan dengan chip UI v2. Aturan eksklusif "Tanpa Jaminan"
  * tetap dari `toggleJaminan` (pemanggil).
  */
-export default function PanelJaminan({ daftar = [], terpilih = [], onToggle }) {
+export default function PanelJaminan({ daftar = [], terpilih = [], onToggle, scope = "shared" }) {
   return (
-    <div className="ui-v2">
-      <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-primary)]">
+    <div className={scope === "booking" ? "ui-booking-scope" : "ui-v2"}>
+      <label className={scope === "booking" ? "ui-booking-label ui-booking-label--primary" : "mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-primary)]"}>
         Jaminan
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -24,7 +24,7 @@ export default function PanelJaminan({ daftar = [], terpilih = [], onToggle }) {
               disabled={nonaktif}
               onClick={() => onToggle(o)}
               aria-pressed={aktif}
-              className={`ui-chip ${nonaktif ? "cursor-not-allowed opacity-40" : ""}`}
+              className={`${scope === "booking" ? "ui-booking-chip" : "ui-chip"} ${nonaktif ? "cursor-not-allowed opacity-40" : ""}`}
             >
               {aktif ? "✓ " : ""}
               {o}

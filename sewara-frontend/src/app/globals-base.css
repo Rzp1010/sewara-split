@@ -101,6 +101,120 @@
     color: var(--ui-blue);
     font-weight: 600;
   }
+
+  /* Booking-only primitives; safe to reuse without restyling shared modals. */
+  .ui-booking-scope .ui-booking-label { @apply mb-2 block text-[12.5px] font-bold tracking-[0.02em]; color: var(--text-secondary); }
+  .ui-booking-scope .ui-booking-label--primary { color: var(--text-primary); }
+  .ui-booking-scope .ui-booking-label--section { @apply mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px]; color: var(--text-muted); }
+  .ui-booking-scope .ui-booking-alert {
+    @apply mb-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-sm;
+  }
+  .ui-booking-scope .ui-booking-alert--danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+    margin-bottom: 1rem;
+  }
+  .ui-booking-scope .ui-booking-alert--warning {
+    border-color: var(--color-warning);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
+    margin: 0.75rem 0 0;
+    padding: 0.5rem 0.75rem;
+  }
+  .ui-booking-scope .ui-booking-badge {
+    @apply inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[10px] font-semibold;
+  }
+  .ui-booking-scope .ui-booking-badge--success { background: var(--color-success-soft); color: var(--color-success-text); }
+  .ui-booking-scope .ui-booking-badge--danger { background: var(--color-danger-soft); color: var(--color-danger-text); }
+  .ui-booking-scope .ui-booking-badge--warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
+  .ui-booking-scope .ui-booking-badge--info { background: var(--color-info-soft); color: var(--color-info-text); }
+  .ui-booking-scope .ui-booking-badge--neutral { background: var(--bg-subtle); color: var(--text-secondary); }
+  .ui-booking-scope .ui-booking-control:disabled { opacity: .6; }
+  .ui-booking-scope .ui-booking-control { @apply w-full rounded-lg border px-3 text-[13px] outline-none transition-colors; height: var(--ui-control-height); min-height: var(--ui-control-height); border-color: var(--ui-line); background: var(--ui-white); color: var(--ui-ink); }
+  .ui-booking-scope .ui-booking-control:focus { border-color: var(--ui-blue); box-shadow: 0 0 0 3px var(--ui-blue-soft); }
+  .ui-booking-scope .ui-booking-control.ui-booking-control--compact { @apply w-16 rounded border px-2 py-1 text-center; height: 32px; min-height: 32px; border-color: var(--border-color); }
+  .ui-booking-scope .ui-booking-control.ui-booking-control--compact:focus { border-color: var(--ui-blue); box-shadow: 0 0 0 3px var(--ui-blue-soft); }
+  .ui-booking-scope .ui-booking-control.ui-booking-control--type { width: 90px; }
+  .ui-booking-scope .ui-booking-control--custom { margin-top: 0.75rem; }
+  .ui-booking-scope .ui-booking-chip { @apply inline-flex h-8 items-center justify-center rounded-[7px] border px-3 text-[12.5px] transition-colors; border-color: #eceef1; background: var(--ui-white); color: var(--ui-sub); }
+  .ui-booking-scope .ui-booking-checkbox { @apply h-4 w-4 rounded; accent-color: var(--ui-blue); }
+  .ui-booking-scope .ui-booking-chip[aria-pressed="true"] { border-color: var(--ui-blue); background: var(--ui-blue-soft); color: var(--ui-blue); font-weight: 600; }
+  .ui-booking-scope .ui-booking-button--inline { @apply h-8 min-h-8; }
+  .ui-booking-scope .ui-booking-button--modal-footer { height: var(--ui-button-md-height); }
+  .ui-booking-scope .ui-booking-button--icon { @apply w-8 min-w-8 px-0; }
+
+  .ui-booking-scope .ui-booking-popover {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+  }
+  .ui-booking-scope .ui-booking-list-option {
+    @apply flex w-full items-center justify-between border-b px-3 py-2 text-left text-sm transition-colors;
+    border-color: var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+  .ui-booking-scope .ui-booking-list-option:hover { background: var(--bg-subtle); }
+  .ui-booking-scope .ui-booking-list-option:last-child { border-bottom: 0; }
+
+  .ui-booking-scope__table-wrap { @apply overflow-x-auto rounded-lg border; border-color: var(--border-color); background: var(--bg-surface); }
+  .ui-booking-scope .ui-booking-scope__table { @apply w-full min-w-[560px] border-collapse text-sm; }
+  .ui-booking-scope .ui-booking-scope__table thead { background: var(--bg-body); }
+  .ui-booking-scope .ui-booking-scope__table th { @apply border-b border-r px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide; border-color: var(--border-color); color: var(--text-secondary); }
+  .ui-booking-scope .ui-booking-scope__table td { @apply border-b border-r px-2 py-3; border-color: var(--border-color); }
+  .ui-booking-scope .ui-booking-scope__table tbody tr:hover { background: var(--bg-subtle); }
+  .ui-booking-scope .ui-booking-scope__table th:last-child, .ui-booking-scope .ui-booking-scope__table td:last-child { border-right: 0; }
+  .ui-booking-scope__table-empty { @apply py-4 text-center italic; color: var(--text-secondary); }
+  .ui-booking-scope .ui-booking-scope__table td.truncate { max-width: 1px; }
+
+  .ui-booking-scope .ui-booking-summary { @apply mt-3 flex items-center justify-between rounded-lg border px-4 py-3; border-color: var(--border-color); background: var(--bg-subtle); }
+  .ui-booking-scope .ui-booking-summary__label { @apply text-[13px]; color: var(--text-secondary); }
+  .ui-booking-scope .ui-booking-summary__total { @apply text-2xl font-bold; color: var(--color-success-text); }
+  .ui-booking-scope .ui-booking-discount-row { @apply flex items-center justify-between; }
+  .ui-booking-scope .ui-booking-discount-value { color: var(--color-danger-text); }
+  .ui-booking-scope .ui-booking-summary__discount-total { @apply mt-2 flex items-center justify-between border-t border-dashed pt-2; border-color: var(--border-color); }
+  .ui-booking-scope .ui-booking-percent-badge { @apply rounded-full px-2 py-0.5 text-xs font-semibold; background: var(--ui-blue-soft); color: var(--ui-blue); }
+
+  .ui-booking-schedule { @apply flex min-h-0 flex-1 flex-col overflow-hidden; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); }
+  .ui-booking-schedule__body { @apply flex min-h-0 flex-1 flex-col; }
+  .ui-booking-schedule__header { @apply border-b px-4 pb-3 pt-3.5; border-color: var(--border-color); }
+  .ui-booking-schedule__hint { @apply p-6 text-center text-sm italic; color: var(--text-secondary); }
+  .ui-booking-schedule__header-row { @apply flex items-center justify-between gap-2; }
+  @media (max-width: 900px) { .ui-booking-schedule { max-height: 760px; } }
+  @media (max-width: 420px) { .ui-booking-schedule__header-row { @apply flex-wrap; } .ui-booking-schedule__search { @apply w-full; } }
+  .ui-booking-schedule__title { @apply text-sm font-bold; color: var(--text-primary); }
+  .ui-booking-schedule__count { @apply ml-1.5 text-[11.5px] font-semibold; color: var(--text-muted); }
+  .ui-booking-schedule__search { @apply h-[30px] min-h-[30px] w-[150px] rounded-lg px-2.5 text-xs; }
+  .ui-booking-schedule__search:focus { outline: none; border-color: var(--ui-blue); box-shadow: none; }
+  .ui-booking-schedule__list { @apply min-h-0 flex-1 overflow-y-auto; }
+  .ui-booking-schedule__row { @apply flex flex-col gap-1.5 border-b px-4 py-3; border-color: var(--border-color); }
+  .ui-booking-schedule__row:last-child { border-bottom: 0; }
+  .ui-booking-schedule__row:hover { background: color-mix(in srgb, var(--bg-surface) 94%, var(--text-primary) 6%); }
+  .ui-booking-schedule__row-head { @apply flex items-center justify-between gap-2; }
+  .ui-booking-schedule__identity { @apply flex min-w-0 items-center gap-1.5; }
+  .ui-booking-schedule__name { @apply min-w-0 truncate text-[13px] font-bold; color: var(--text-primary); }
+  .ui-booking-schedule__invoice { @apply shrink-0 font-mono text-[10.5px]; color: var(--text-muted); }
+  .ui-booking-schedule__separator { color: var(--border-strong); }
+  .ui-booking-schedule__time { @apply text-[11.5px]; color: var(--text-secondary); }
+  .ui-booking-schedule__time strong { @apply font-semibold; color: var(--text-primary); }
+  .ui-booking-schedule__time--late, .ui-booking-schedule__time--late strong { color: var(--color-danger-text); }
+  .ui-booking-schedule__items { @apply flex flex-col gap-0.5 rounded-md px-2 py-1.5; background: var(--bg-inset); }
+  .ui-booking-schedule__item { @apply flex items-center gap-1.5 text-[11.5px]; color: var(--text-secondary); }
+  .ui-booking-schedule__item-qty { @apply ml-auto shrink-0; color: var(--text-muted); }
+  .ui-booking-schedule__payment { @apply inline-flex shrink-0 items-center rounded px-2 py-0.5 text-[10.5px] font-semibold; }
+  .ui-booking-schedule__actions { @apply mt-0.5 flex items-center justify-between gap-2; }
+  .ui-booking-schedule__buttons { @apply flex gap-1; }
+  .ui-booking-schedule__button { @apply h-[26px] min-h-[26px] rounded-md px-2 text-[11px]; }
+  .ui-booking-schedule__footer { @apply border-t px-4 py-2 text-[10.5px]; border-color: var(--border-color); background: var(--bg-inset); color: var(--text-muted); }
 }
 
 /* Reset border ala Preflight. tailwind.config mematikan `preflight`, sehingga

@@ -8,6 +8,7 @@
  */
 export default function PanelAksesoris({
   varian = "form",
+  scope = "shared",
   daftar = [],
   terpilih = [],
   custom = "",
@@ -17,7 +18,7 @@ export default function PanelAksesoris({
   if (!daftar || daftar.length === 0) return null;
   const modal = varian === "modal";
   return (
-    <div className={modal ? "mt-3 rounded-lg bg-[var(--bg-subtle)] p-3" : "ui-v2 mb-4"}>
+    <div className={modal ? "mt-3 rounded-lg bg-[var(--bg-subtle)] p-3" : `${scope === "booking" ? "ui-booking-scope" : "ui-v2"} mb-4`}>
       {modal ? (
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-2">
           Aksesoris
@@ -38,7 +39,7 @@ export default function PanelAksesoris({
               checked={terpilih.includes(item)}
               aria-label={item}
               onChange={(e) => onToggle(item, e.target.checked)}
-              className={modal ? "h-4 w-4 rounded border-[var(--border-color)]" : "h-4 w-4 rounded border-[var(--border-color)] accent-[#7181E0]"}
+              className={modal ? "h-4 w-4 rounded border-[var(--border-color)]" : "ui-booking-checkbox"}
             />
             {item}
           </label>
@@ -50,7 +51,7 @@ export default function PanelAksesoris({
           value={custom}
           onChange={(e) => onChangeCustom(e.target.value)}
           placeholder="Aksesoris lain (pisahkan dengan koma)..."
-          className="mt-3 w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light"
+          className={scope === "booking" ? "ui-booking-control ui-booking-control--custom" : "mt-3 w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light"}
         />
       ) : (
         <div className="mt-3">
@@ -59,7 +60,7 @@ export default function PanelAksesoris({
             value={custom}
             onChange={(e) => onChangeCustom(e.target.value)}
             placeholder="Aksesoris lain (pisahkan dengan koma)..."
-            className="ui-control"
+            className={scope === "booking" ? "ui-booking-control" : "ui-control"}
           />
         </div>
       )}

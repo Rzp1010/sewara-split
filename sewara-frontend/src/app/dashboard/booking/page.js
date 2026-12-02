@@ -27,12 +27,18 @@ import ModalEditTransaksi from "@/components/booking/ModalEditTransaksi";
 import { bangunIndeks, snsRujukLainIdx } from "@/lib/booking/helpers";
 
 const kelasStatusBooking = {
-  Booking: "bg-[var(--color-warning-soft)] text-[var(--color-warning-text)]",
-  Disewa: "bg-[var(--color-info-soft)] text-[var(--color-info-text)]",
-  Mendekati: "bg-[var(--color-warning-soft)] text-[var(--color-warning-text)]",
-  Telat: "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]",
-  "Belum Selesai": "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]",
-  Selesai: "bg-[var(--color-success-soft)] text-[var(--color-success-text)]",
+  Booking: "ui-booking-badge--warning",
+  Disewa: "ui-booking-badge--info",
+  Mendekati: "ui-booking-badge--warning",
+  Telat: "ui-booking-badge--danger",
+  "Belum Selesai": "ui-booking-badge--danger",
+  Selesai: "ui-booking-badge--success",
+};
+
+const kelasPembayaranBooking = {
+  Lunas: "ui-booking-badge--success",
+  DP: "ui-booking-badge--info",
+  "Belum Bayar": "ui-booking-badge--danger",
 };
 
 export default function BookingPage() {
@@ -48,12 +54,16 @@ export default function BookingPage() {
 
   // Pencarian jadwal aktif (sidebar) — hasil dari backend, di-debounce 300ms.
   useEffect(() => {
+    let aktif = true;
     const q = debouncedSearch.trim();
     if (!q) {
-      setHasilCariJadwal([]);
-      return;
+      queueMicrotask(() => {
+        if (aktif) setHasilCariJadwal([]);
+      });
+      return () => {
+        aktif = false;
+      };
     }
-    let aktif = true;
     (async () => {
       try {
         const hasil = await getTransactionsCari(q, false);
@@ -286,7 +296,7 @@ export default function BookingPage() {
   return (
     <div className="ui-v2">
       {loadError && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger-text)]">
+        <div className="ui-booking-alert ui-booking-alert--danger flex-wrap items-center justify-between">
           <span>Gagal memuat data booking. Periksa koneksi lalu muat ulang.</span>
           <button
             type="button"
@@ -310,29 +320,28 @@ export default function BookingPage() {
         </div>
 
         <div
-          className="flex flex-col overflow-hidden lg:col-span-2"
+          className="ui-booking-schedule lg:col-span-2"
           style={{ minHeight: 0, height: tinggiJadwal || undefined }}
         >
-          <div className="flex flex-col min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm">
-            <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-between gap-2 px-4 py-3">
-              <h3 className="text-lg font-semibold mb-0 text-[var(--text-primary)]">
-                Jadwal Aktif
-              </h3>
-              <input
+          <div className="ui-booking-schedule__body">
+            <div className="ui-booking-schedule__header">
+              <div className="ui-booking-schedule__header-row">
+                <h3 className="ui-booking-schedule__title">Jadwal aktif <span className="ui-booking-schedule__count">{jadwalAktif.total}</span></h3>
+                <input
                 value={cariJadwal}
                 onChange={(e) => setCariJadwal(e.target.value)}
-                placeholder="Cari penyewa..."
-                className="ui-control max-w-[190px]"
-                style={{ height: "var(--ui-control-height)", minHeight: "var(--ui-control-height)" }}
+                placeholder="Cari penyewa"
+                aria-label="Cari jadwal aktif berdasarkan penyewa"
+                className="ui-control ui-booking-schedule__search"
               />
+              </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="ui-booking-schedule__list">
               {(() => {
                 const { isCari, tampil, total } = jadwalAktif;
                 if (total === 0) {
                   return (
-                    <div className="py-6 text-center text-sm italic text-[var(--text-secondary)]">
+                    <div className="ui-booking-schedule__hint">
                       Tidak ada jadwal aktif.
                     </div>
                   );
@@ -342,90 +351,70 @@ export default function BookingPage() {
                     {tampil.map((t) => (
                       <div
                         key={t.id}
-                        className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 mb-2 shadow-sm transition-colors hover:border-[var(--ui-blue)]"
+                        className="ui-booking-schedule__row"
                       >
-                        <div className="flex items-start justify-between mb-2 gap-2">
-                          <div>
-                            <p className="font-mono text-[10px] text-[var(--text-muted)] mb-0">
-                              {t.no_invoice}
-                            </p>
-                            <p className="font-bold mb-0">{t.penyewa}</p>
-                            <p className="text-xs text-[var(--text-secondary)] mb-0">
-                              Hp : {t.hp_penyewa || "-"}
-                            </p>
+                        <div className="ui-booking-schedule__row-head">
+                          <div className="ui-booking-schedule__identity">
+                            <span className="ui-booking-schedule__name" title={t.penyewa}>{t.penyewa}</span>
+                            <span className="ui-booking-schedule__separator" aria-hidden="true">•</span>
+                            <span className="ui-booking-schedule__invoice">{t.no_invoice}</span>
                           </div>
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${kelasStatusBooking[t.status] || "bg-[var(--bg-subtle)] text-[var(--text-primary)]"}`}
-                          >
+                          <span className={`ui-booking-badge ${kelasStatusBooking[t.status] || "ui-booking-badge--neutral"}`}>
                             {t.status}
                           </span>
                         </div>
-                        <div className="flex flex-col gap-1 text-xs leading-relaxed text-[var(--text-secondary)] mb-2">
+                        <div className={`ui-booking-schedule__time ${t.status === "Disewa" && t.waktu_kembali_rencana && new Date(t.waktu_kembali_rencana) < new Date() ? "ui-booking-schedule__time--late" : ""}`}>
+                          {t.status === "Disewa" ? "Kembali" : "Ambil"}{" "}
+                          <strong>{formatTanggal(t.status === "Disewa" ? t.waktu_kembali_rencana : t.waktu_ambil_rencana)}</strong>
+                        </div>
+                        <div className="ui-booking-schedule__items">
                           {(t.items || []).map((i, idx) => (
-                            <div key={idx} className="truncate">
-                              • {i.qty}x {i.ref?.nama ?? "(barang tidak ditemukan)"}{" "}
-                              {i.ref?.jenis === "satuan" ? `[${i.sn}]` : ""}
+                            <div key={idx} className="ui-booking-schedule__item">
+                              <span className="ui-booking-schedule__separator" aria-hidden="true">-</span>
+                              <span className="min-w-0 truncate">{i.ref?.nama ?? "(barang tidak ditemukan)"}{i.ref?.jenis === "satuan" && i.sn ? ` [${i.sn}]` : ""}</span>
+                              <span className="ui-booking-schedule__item-qty">{i.qty} unit</span>
                             </div>
                           ))}
-                        </div>
-                        <div className="text-xs text-[var(--text-secondary)] mb-3">
-                          <span className="text-[var(--ui-blue)]">
-                            Ambil: {formatTanggal(t.waktu_ambil_rencana)}
-                          </span>
-                          <span className="px-1" aria-hidden="true">→</span>
-                          <span className="text-[var(--color-danger-text)]">
-                            Kembali: {formatTanggal(t.waktu_kembali_rencana)}
-                          </span>
-                          <br />
-                          <span className="rounded bg-[var(--bg-inset)] px-1 text-[var(--text-secondary)]">
-                            {t.durasi_teks}
-                          </span>
                         </div>
                         {(() => {
                           const pay = hitungPembayaran(t);
                           return (
-                            <span
-                              className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${pay.status === "Lunas" ? "bg-[var(--color-success-soft)] text-[var(--color-success-text)]" : pay.status === "Belum Bayar" ? "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]" : "bg-[var(--color-info-soft)] text-[var(--color-info-text)]"}`}
-                            >
-                              {pay.label}
-                              {pay.status === "Belum Bayar" && pay.label !== "Gratis"
-                                ? " / Belum DP"
-                                : ""}
-                            </span>
+                            <div className="ui-booking-schedule__actions">
+                              <span className={`ui-booking-schedule__payment ${kelasPembayaranBooking[pay.status] || "ui-booking-badge--neutral"}`}>
+                                {pay.status === "Belum Bayar" ? "Belum bayar" : pay.label}
+                              </span>
+                              <div className="ui-booking-schedule__buttons">
+                                <button
+                                  type="button"
+                                  onClick={() => bukaEditModal(t)}
+                                  className="ui-button ui-button--secondary ui-booking-schedule__button"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const penuh = await getTransactionById(t.id);
+                                    if (penuh) setCetakData(penuh);
+                                  }}
+                                  className="ui-button ui-button--secondary ui-booking-schedule__button"
+                                >
+                                  Invoice
+                                </button>
+                              </div>
+                            </div>
                           );
                         })()}
-                        <div className="flex items-center gap-2 mt-3">
-                          <button
-                            type="button"
-                            onClick={() => bukaEditModal(t)}
-                            className="ui-button ui-button--sm ui-button--secondary flex-1"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const penuh = await getTransactionById(t.id);
-                              if (penuh) setCetakData(penuh);
-                            }}
-                            className="ui-button ui-button--sm ui-button--secondary flex-1"
-                          >
-                            Invoice
-                          </button>
-                        </div>
                       </div>
                     ))}
                     {!isCari && total > 50 && (
-                      <div
-                        className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3 text-center text-xs font-semibold text-[var(--text-secondary)]"
-                      >
+                      <div className="ui-booking-schedule__footer">
                         +{total - 50} jadwal lainnya — gunakan pencarian di atas
                       </div>
                     )}
                   </>
                 );
               })()}
-            </div>
             </div>
           </div>
         </div>

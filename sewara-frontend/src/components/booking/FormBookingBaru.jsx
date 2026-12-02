@@ -1181,15 +1181,15 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
 
 
   return (
-    <div className={`ui-v2 ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
+    <div className={`${mode === "modal" ? "ui-v2" : "ui-booking-scope"} ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
       {mode === "page" && <h2 className="mx-auto mb-5 max-w-[680px] text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
       <div className={`mx-auto w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "max-w-[600px] rounded-[14px]" : "max-w-[680px] rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
+            <h3 className="ui-booking-label--section">
               Penyewa
             </h3>
             {blacklistHit && (
-              <div className="mb-4 flex items-start gap-2 rounded-lg border border-solid border-[var(--color-danger)] bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger-text)]">
+              <div className="ui-booking-alert ui-booking-alert--danger">
                 <svg
                   className="mt-0.5 h-5 w-5 shrink-0"
                   viewBox="0 0 24 24"
@@ -1215,7 +1215,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-primary)]">
+                <label className="ui-booking-label">
                   Penyewa
                 </label>
                 <div className="relative">
@@ -1231,53 +1231,25 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   {getFITUR().memberPromo &&
                     showSaran &&
                     saranMember.length > 0 && (
-                      <div
-                        className="bg-[var(--bg-surface)] border rounded-xl shadow-lg border-[var(--border-color)] p-6"
-                        style={{
-                          position: "absolute",
-                          top: "calc(100% + 4px)",
-                          left: 0,
-                          right: 0,
-                          zIndex: 60,
-                          maxHeight: 220,
-                          overflowY: "auto",
-                          boxShadow: "0 8px 24px rgba(0, 0, 0, 0.16)",
-                        }}
-                      >
+                      <div className="ui-booking-popover">
                         {saranMember.map((m) => (
                           <button
                             key={m.id}
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => pilihMemberSaran(m)}
-                            className="flex w-full items-center justify-between rounded-none border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              width: "100%",
-                              borderRadius: 0,
-                              padding: "8px 12px",
-                              borderBottom: "1px solid var(--border-color)",
-                            }}
+                            className="ui-booking-list-option"
                           >
-                            <span
-                              style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "flex-start",
-                                gap: 2,
-                              }}
-                            >
+                            <span className="flex min-w-0 flex-col items-start gap-0.5">
                               <span className="font-bold">{m.nama}</span>
                               <span className="flex flex-wrap gap-1">
                                 {m.sumber === "member" && (
-                                  <span className="inline-flex items-center rounded-full bg-[var(--color-success-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-success-text)]">
+                                  <span className="ui-booking-badge ui-booking-badge--success">
                                     Member
                                   </span>
                                 )}
                                 {terBlacklist(blacklistArr, { nama: m.nama, hp: m.hp }) && (
-                                  <span className="inline-flex items-center rounded-full bg-[var(--color-danger-soft)] px-2 py-1 text-[10px] font-semibold text-[var(--color-danger-text)]">
+                                  <span className="ui-booking-badge ui-booking-badge--danger">
                                     Blacklist
                                   </span>
                                 )}
@@ -1294,7 +1266,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 {getFITUR().memberPromo && memberDipilih && (
                   <div className="flex items-center gap-2 mt-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${memberDipilih.sumber === "history" ? "bg-[var(--color-info-soft)] text-[var(--color-info-text)]" : "bg-[var(--color-success-soft)] text-[var(--color-success-text)]"}`}
+                      className={`ui-booking-badge ${memberDipilih.sumber === "history" ? "ui-booking-badge--info" : "ui-booking-badge--success"}`}
                     >
                       {memberDipilih.sumber === "member" && "Member: "}
                       {memberDipilih.nama}
@@ -1316,7 +1288,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 )}
               </div>
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-primary)]">
+                <label className="ui-booking-label">
                   No. HP
                 </label>
                 <InputHP
@@ -1341,12 +1313,13 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Detail booking</h4>
             <div className="grid grid-cols-1 gap-4">
               <PanelJaminan
+                scope={mode === "page" ? "booking" : "shared"}
                 daftar={daftarJaminan}
                 terpilih={jaminanTerpilih}
                 onToggle={(o) => setJaminanTerpilih((p) => toggleJaminan(p, o))}
               />
               <div className="md:col-span-2">
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Alamat
                 </label>
                 <textarea
@@ -1360,7 +1333,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Waktu Ambil
                 </label>
                 <div className="flex items-center gap-2">
@@ -1403,7 +1376,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 </div>
               </div>
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Durasi Sewa
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -1432,7 +1405,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
             {showCustom && (
               <div className="grid grid-cols-1 sm:grid-cols-2 mt-4">
                 <div className="col-span-full">
-                  <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                  <label className="ui-booking-label">
                     Waktu Kembali (Manual)
                   </label>
                   <DateTimePicker
@@ -1447,7 +1420,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               </div>
             )}
             {kembaliWaktu && lewatJamTutup(kembaliWaktu) && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] px-3 py-2 text-sm text-[var(--color-warning-text)]">
+              <div className="ui-booking-alert ui-booking-alert--warning mt-3">
                 <svg
                   className="mt-0.5 h-4 w-4 shrink-0"
                   viewBox="0 0 20 20"
@@ -1470,12 +1443,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
+            <h3 className="ui-booking-label--section">
               Barang
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] items-end gap-3 mb-3">
               <div className="flex-[3] min-w-0">
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Produk
                 </label>
                 <SearchableSelect
@@ -1492,7 +1465,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               <button
                 type="button"
                 onClick={() => setCustomItemOpen(true)}
-                className="ui-button ui-button--control ui-button--icon ui-button--secondary text-lg font-medium"
+                className="ui-button ui-button--control ui-button--icon ui-button--secondary ui-booking-button--icon text-lg font-medium"
                 aria-label="Tambah item custom"
                 title="Tambah item custom"
               >
@@ -1507,8 +1480,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)]">
-              <table className="w-full min-w-[560px] border-collapse text-sm">
+            <div className="ui-booking-scope__table-wrap">
+              <table className="ui-booking-scope__table">
                 <colgroup>
                   <col style={{ width: "30%" }} />
                   <col style={{ width: "20%" }} />
@@ -1517,21 +1490,21 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   <col style={{ width: "15%" }} />
                   <col style={{ width: "10%" }} />
                 </colgroup>
-                <thead className="bg-[var(--bg-body)]">
-                  <tr className="border-b border-[var(--border-color)]">
-                    <th className="text-left py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] border-r border-[var(--border-color)]">
+                <thead className="">
+                  <tr className="">
+                    <th className="text-left">
                       Produk
                     </th>
-                    <th className="text-left py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] border-r border-[var(--border-color)]">
+                    <th className="text-left">
                       S/N
                     </th>
-                    <th className="text-center py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] border-r border-[var(--border-color)]">
+                    <th className="text-center">
                       Qty
                     </th>
-                    <th className="text-right py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] border-r border-[var(--border-color)]">
+                    <th className="text-right">
                       Harga
                     </th>
-                    <th className="text-right py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] border-r border-[var(--border-color)]">
+                    <th className="text-right">
                       Total
                     </th>
                     <th className="py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]"></th>
@@ -1542,7 +1515,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                     <tr>
                       <td
                         colSpan={6}
-                        className="text-center text-[var(--text-secondary)] py-4 italic"
+                        className="ui-booking-scope__table-empty"
                       >
                         Keranjang kosong.
                       </td>
@@ -1551,12 +1524,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   {cart.map((c, idx) => (
                     <tr
                       key={idx}
-                      className="border-b border-[var(--border-color)] hover:bg-[var(--bg-subtle)]"
+                      className=""
                     >
-                      <td className="font-semibold py-3 px-2 border-r border-[var(--border-color)] truncate">
+                      <td className="font-semibold truncate">
                         {c.ref.nama}
                       </td>
-                      <td className="text-xs py-3 px-2 border-r border-[var(--border-color)] text-[var(--ui-blue)] max-w-[16rem] break-words whitespace-normal">
+                      <td className="max-w-[16rem] break-words whitespace-normal text-[var(--ui-blue)]">
                         {!c.custom && c.ref.jenis === "satuan" ? (
                           <>
                             <button
@@ -1615,16 +1588,16 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                           "Paket Bundling"
                         )}
                       </td>
-                      <td className="text-center py-3 px-2 border-r border-[var(--border-color)]">
-                        <input type="text" inputMode="numeric" value={c.qty} onChange={(e) => ubahQtyKeranjang(idx, e.target.value.replace(/\D/g, ""))} disabled={c.custom} className="ui-control h-8 min-h-8 w-16 px-2 py-1 text-center disabled:opacity-60" aria-label={`Jumlah ${c.ref.nama}`} />
+                      <td className="text-center">
+                        <input type="text" inputMode="numeric" value={c.qty} onChange={(e) => ubahQtyKeranjang(idx, e.target.value.replace(/\D/g, ""))} disabled={c.custom} className="ui-booking-control ui-booking-control--compact" aria-label={`Jumlah ${c.ref.nama}`} />
                       </td>
-                      <td className="text-right text-[var(--text-primary)] py-3 px-2 border-r border-[var(--border-color)]">
+                      <td className="text-right text-[var(--text-primary)]">
                         {formatRupiah(c.hargaSatuan || 0)}
                       </td>
-                      <td className="text-right font-semibold py-3 px-2 border-r border-[var(--border-color)]">
+                      <td className="text-right font-semibold">
                         {formatRupiah(c.subtotal || 0)}
                       </td>
-                      <td className="text-right py-3 px-2">
+                      <td className="text-right">
                         <button
                           type="button"
                           onClick={() => hapusDariKeranjang(idx)}
@@ -1646,8 +1619,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               size="sm"
               footer={
                 <>
-                  <button type="button" onClick={() => setCustomItemOpen(false)} className="ui-button ui-button--ghost" style={{ height: "var(--ui-button-md-height)" }}>Batal</button>
-                  <button type="button" onClick={tambahItemCustom} className="ui-button ui-button--primary" style={{ height: "var(--ui-button-md-height)" }}>Simpan</button>
+                  <button type="button" onClick={() => setCustomItemOpen(false)} className="ui-button ui-button--ghost ui-booking-button--modal-footer">Batal</button>
+                  <button type="button" onClick={tambahItemCustom} className="ui-button ui-button--primary ui-booking-button--modal-footer">Simpan</button>
                 </>
               }
             >
@@ -1658,16 +1631,16 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 <input id="custom-item-price" inputMode="numeric" value={customItemPrice} onChange={(e) => setCustomItemPrice(e.target.value.replace(/\D/g, ""))} className="ui-control" placeholder="0" />
               </div>
             </Modal>
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] px-4 py-3">
+            <div className="ui-booking-summary">
               <div>
-                <p className="text-13 text-[var(--text-secondary)] mb-0">Durasi:</p>
+                <p className="ui-booking-summary__label mb-0">Durasi:</p>
                 <p className="text-lg font-bold mb-0">
                   {kalkulasi.durasi_teks}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-13 text-[var(--text-secondary)] mb-0">Total Biaya</p>
-                <p className="text-2xl font-bold mb-0 text-[var(--color-success-text)]">
+                <p className="ui-booking-summary__label mb-0">Total Biaya</p>
+                <p className="ui-booking-summary__total mb-0">
                   {formatRupiah(hitungDiskon(kalkulasi.biaya || 0).biayaAkhir)}
                 </p>
               </div>
@@ -1681,7 +1654,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   return (
                     <div className="mb-4 text-13">
                       {d.diskonMember > 0 && (
-                        <div className="flex items-center justify-between">
+                        <div className="ui-booking-discount-row">
                           <span className="flex items-center gap-2 text-[var(--text-secondary)]">
                             <span>
                               Diskon Member
@@ -1689,34 +1662,34 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                                 ` (${d.sumberDiskon})`}
                             </span>
                             {d.persenEfektif > 0 && (
-                              <span className="rounded-full bg-[var(--ui-blue-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ui-blue)]">
+                              <span className="ui-booking-percent-badge">
                                 {d.persenEfektif}%
                               </span>
                             )}
                           </span>
-                          <span className="text-[var(--color-danger-text)]">
+                          <span className="ui-booking-discount-value">
                             -{formatRupiah(d.diskonMember)}
                           </span>
                         </div>
                       )}
                       {d.diskonPromo > 0 && (
-                        <div className="flex items-center justify-between">
+                        <div className="ui-booking-discount-row">
                           <span className="text-[var(--text-secondary)]">Diskon Promo</span>
-                          <span className="text-[var(--color-danger-text)]">
+                          <span className="ui-booking-discount-value">
                             -{formatRupiah(d.diskonPromo)}
                           </span>
                         </div>
                       )}
                       {d.diskonCustom > 0 && (
-                        <div className="flex items-center justify-between">
+                        <div className="ui-booking-discount-row">
                           <span className="text-[var(--text-secondary)]">Discount Custom</span>
-                          <span className="text-[var(--color-danger-text)]">
+                          <span className="ui-booking-discount-value">
                             -{formatRupiah(d.diskonCustom)}
                           </span>
                         </div>
                       )}
                       <div
-                        className="flex items-center justify-between mt-2 border-t border-dashed border-[var(--border-color)] pt-2"
+                        className="ui-booking-summary__discount-total"
                       >
                         <span className="font-semibold text-base">
                           Total Setelah Diskon
@@ -1739,7 +1712,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                   <>
                     <div className="flex items-center gap-2 mt-3">
                       <div className="flex-1 min-w-0">
-                        <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                        <label className="ui-booking-label">
                           Kode Promo
                         </label>
                         <input
@@ -1756,7 +1729,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                       <button
                         type="button"
                         onClick={terapkanPromo}
-                        className="ui-button ui-button--sm ui-button--primary"
+                        className="ui-button ui-button--sm ui-button--primary ui-booking-button--inline"
                       >
                         Terapkan
                       </button>
@@ -1767,7 +1740,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                             setPromoDipilih(null);
                             setPilihSatu(null);
                           }}
-                          className="ui-button ui-button--sm ui-button--secondary"
+                          className="ui-button ui-button--sm ui-button--secondary ui-booking-button--inline"
                         >
                           Hapus
                         </button>
@@ -1775,7 +1748,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                     </div>
                     <div className="flex items-end gap-2 mt-3 flex-wrap">
                       <div className="flex-1 min-w-0">
-                        <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                        <label className="ui-booking-label">
                           Discount Custom
                         </label>
                         <input
@@ -1792,13 +1765,13 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                         />
                       </div>
                       <div className="shrink-0">
-                        <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                        <label className="ui-booking-label">
                           Tipe
                         </label>
                         <select
                           value={diskonCustomTipe}
                           onChange={(e) => setDiskonCustomTipe(e.target.value)}
-                          className="ui-control w-[90px]"
+                          className="ui-booking-control ui-booking-control--type"
                         >
                           <option value="%">%</option>
                           <option value="Rp">Rp</option>
@@ -1843,6 +1816,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           <section className="border-b border-[var(--border-color)] py-5">
           <PanelAksesoris
             varian="form"
+            scope={mode === "page" ? "booking" : "shared"}
             daftar={printilanDaftar}
             terpilih={printilanTerpilih}
             custom={printilanCustom}
@@ -1860,12 +1834,12 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           <section
             className="py-5"
           >
-            <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]">
+            <h3 className="ui-booking-label--section">
               Uang Muka / DP <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">(opsional)</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Jumlah DP
                 </label>
                 <input
@@ -1881,7 +1855,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 />
               </div>
               <div>
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Metode Bayar
                 </label>
                 <div className="flex gap-2 flex-wrap">
@@ -1901,7 +1875,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
             </div>
             {parseFloat(dpJumlah) > 0 && (
               <div className="mt-3">
-                <label className="mb-2 block text-[12.5px] font-bold tracking-[0.02em] text-[var(--text-secondary)]">
+                <label className="ui-booking-label">
                   Bukti Pembayaran (Opsional)
                 </label>
                 <BuktiDropzone value={buktiFile} onChange={setBuktiFile} />
