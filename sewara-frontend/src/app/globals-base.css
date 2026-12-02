@@ -229,6 +229,170 @@
   .ui-booking-schedule__buttons { @apply flex gap-1; }
   .ui-booking-schedule__button { @apply h-[26px] min-h-[26px] rounded-md px-2 text-[11px]; }
   .ui-booking-schedule__footer { @apply border-t px-4 py-2 text-[10.5px]; border-color: var(--border-color); background: var(--bg-inset); color: var(--text-muted); }
+
+  /* ---- Modal edit booking (layout prototype modal-edit-booking-tab) ---- */
+  .ui-edit-booking {
+    @apply flex w-full flex-col overflow-hidden;
+    max-width: 560px;
+    max-height: 90vh;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.4;
+    box-shadow: var(--shadow-xl, 0 18px 44px rgba(0, 0, 0, .18));
+  }
+  .ui-edit-booking__head { @apply flex items-center justify-between; gap: 12px; padding: 14px 18px; }
+  .ui-edit-booking__who { @apply flex min-w-0 items-center; gap: 10px; }
+  .ui-edit-booking__name { @apply min-w-0 truncate text-[14px] font-bold; }
+  .ui-edit-booking__inv { font-family: "Courier New", monospace; font-size: 11px; color: var(--text-muted); }
+  .ui-edit-booking__st {
+    @apply shrink-0 whitespace-nowrap text-[10.5px] font-semibold;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--ui-blue-soft);
+    color: var(--ui-blue);
+  }
+  .ui-edit-booking__x { border: 0; background: none; color: var(--text-muted); font-size: 14px; line-height: 1; cursor: pointer; padding: 4px; }
+  .ui-edit-booking__x:hover { color: var(--text-primary); }
+
+  .ui-edit-booking__tabs { @apply flex overflow-x-auto border-b; gap: 20px; padding: 0 18px; border-color: var(--border-color); }
+  .ui-edit-booking__tab {
+    @apply flex shrink-0 items-center whitespace-nowrap text-[12.5px] font-semibold;
+    gap: 6px;
+    padding: 10px 0;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .ui-edit-booking__tab:hover { color: var(--text-primary); }
+  .ui-edit-booking__tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+  .ui-edit-booking__tab-n { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+  .ui-edit-booking__tab[aria-selected="true"] .ui-edit-booking__tab-n { color: var(--text-secondary); }
+
+  .ui-edit-booking__pane { @apply min-h-0 flex-1 overflow-y-auto; padding: 18px; min-height: 260px; }
+  .ui-edit-booking__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ui-edit-booking__full { grid-column: 1 / -1; }
+  .ui-edit-booking__f { @apply flex min-w-0 flex-col; gap: 5px; }
+  .ui-edit-booking__l { font-size: 11.5px; font-weight: 500; color: var(--text-secondary); }
+
+  .ui-edit-booking__in,
+  .ui-edit-booking__ta,
+  .ui-edit-booking__sel {
+    @apply w-full;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  .ui-edit-booking__ta { height: auto; min-height: 60px; padding: 8px 10px; resize: vertical; }
+  .ui-edit-booking__in:focus,
+  .ui-edit-booking__ta:focus,
+  .ui-edit-booking__sel:focus,
+  .ui-edit-booking__qty:focus {
+    outline: none;
+    border-color: var(--ui-blue);
+    box-shadow: 0 0 0 3px var(--ui-blue-soft);
+  }
+
+  .ui-edit-booking__chips { @apply flex flex-wrap; gap: 6px; }
+  .ui-edit-booking__chip {
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .ui-edit-booking__chip:hover:not([aria-pressed="true"]) { border-color: #cbd5e1; color: var(--text-primary); }
+  .ui-edit-booking__chip[aria-pressed="true"] { background: var(--ui-blue-soft); border-color: var(--ui-blue); color: var(--ui-blue); font-weight: 600; }
+  .ui-edit-booking__chip[aria-pressed="true"]::before { content: "✓ "; }
+
+  .ui-edit-booking__adj { @apply flex flex-col; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-body); }
+  .ui-edit-booking__adj-h { @apply flex items-center justify-between; gap: 10px; }
+  .ui-edit-booking__adj-h .ui-edit-booking__l { font-weight: 600; color: var(--text-primary); }
+  .ui-edit-booking__quick { @apply flex flex-wrap items-center; gap: 6px; }
+  .ui-edit-booking__qbtn {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--bg-surface);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+  .ui-edit-booking__qbtn:hover:not(:disabled) { background: var(--bg-subtle); }
+  .ui-edit-booking__qbtn:disabled { opacity: .35; cursor: not-allowed; }
+  .ui-edit-booking__qbtn--minus { color: var(--text-secondary); }
+  .ui-edit-booking__qsep { width: 1px; height: 20px; background: var(--border-color); margin: 0 4px; }
+  .ui-edit-booking__newtime { font-size: 11.5px; color: var(--text-secondary); }
+
+  .ui-edit-booking__tbl { width: 100%; border-collapse: collapse; }
+  .ui-edit-booking__tbl th { padding: 0 0 7px; border-bottom: 1px solid var(--border-color); text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+  .ui-edit-booking__tbl td { padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 12.5px; vertical-align: middle; }
+  .ui-edit-booking__r { text-align: right; }
+  .ui-edit-booking__qty { width: 52px; height: 28px; padding: 0 6px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 12.5px; text-align: center; }
+  .ui-edit-booking__sn { font-family: "Courier New", monospace; font-size: 11.5px; color: var(--text-secondary); }
+  .ui-edit-booking__sn-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--ui-blue); text-decoration: underline dotted; cursor: pointer; }
+  .ui-edit-booking__del { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--color-danger); cursor: pointer; }
+  .ui-edit-booking__del:hover { text-decoration: underline; }
+  .ui-edit-booking__checks { @apply flex flex-wrap; gap: 8px 18px; }
+  .ui-edit-booking__check { @apply inline-flex items-center; gap: 7px; font-size: 12.5px; cursor: pointer; }
+  .ui-edit-booking__check input { width: 14px; height: 14px; accent-color: var(--ui-blue); }
+  .ui-edit-booking__add-t { @apply inline-flex items-center; gap: 6px; margin-top: 16px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ui-blue); cursor: pointer; }
+  .ui-edit-booking__add-caret { display: inline-block; font-size: 9px; transition: transform .15s; }
+  .ui-edit-booking__add-t[aria-expanded="true"] .ui-edit-booking__add-caret { transform: rotate(90deg); }
+  .ui-edit-booking__add-b { @apply flex flex-col; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 8px; background: var(--bg-body); }
+  .ui-edit-booking__add-r { display: grid; grid-template-columns: 60px auto; gap: 8px; }
+
+  .ui-edit-booking__sum { @apply flex flex-col; }
+  .ui-edit-booking__srow { @apply flex items-center justify-between; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+  .ui-edit-booking__srow:last-child { border-bottom: 0; }
+  .ui-edit-booking__k { color: var(--text-secondary); }
+  .ui-edit-booking__v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ui-edit-booking__grp { @apply inline-flex items-stretch overflow-hidden; width: 180px; height: 36px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); }
+  .ui-edit-booking__grp:focus-within { border-color: var(--ui-blue); box-shadow: 0 0 0 3px var(--ui-blue-soft); }
+  .ui-edit-booking__grp select { padding: 0 10px; border: 0; border-right: 1px solid var(--border-color); background: var(--bg-body); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-primary); outline: none; cursor: pointer; }
+  .ui-edit-booking__grp input { @apply min-w-0 flex-1; padding: 0 10px; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .ui-edit-booking__srow--hint { padding-top: 0; border-bottom: 0; margin-top: -4px; }
+  .ui-edit-booking__hint { font-size: 11px; color: var(--text-muted); }
+  .ui-edit-booking__srow--total { padding-top: 14px; border-bottom: 0; }
+  .ui-edit-booking__srow--total .ui-edit-booking__k { font-weight: 600; color: var(--text-primary); }
+  .ui-edit-booking__srow--total .ui-edit-booking__v { font-size: 18px; font-weight: 700; }
+
+  .ui-edit-booking__foot { @apply flex items-center justify-between; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-color); }
+  .ui-edit-booking .ui-button { height: 34px; padding: 0 14px; font-size: 12.5px; }
+
+  .ui-edit-booking__cbody { @apply flex flex-col overflow-y-auto; gap: 14px; padding: 14px 20px; }
+  .ui-edit-booking__cgrp { @apply flex flex-col; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
+  .ui-edit-booking__cgrp:last-of-type { border-bottom: 0; padding-bottom: 0; }
+  .ui-edit-booking__cgt { margin-bottom: 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+  .ui-edit-booking__crow { @apply flex justify-between; gap: 12px; padding: 2px 0; font-size: 12.5px; }
+  .ui-edit-booking__ck { color: var(--text-secondary); }
+  .ui-edit-booking__cv { font-variant-numeric: tabular-nums; text-align: right; }
+  .ui-edit-booking__cv s { color: var(--text-muted); }
+  .ui-edit-booking__cv b { font-weight: 600; color: var(--text-primary); }
+  .ui-edit-booking__cnote { padding: 9px 11px; border-radius: 8px; background: var(--bg-body); font-size: 11.5px; color: var(--text-secondary); }
+
+  @media (max-width: 560px) {
+    .ui-edit-booking__grid, .ui-edit-booking__add-r { grid-template-columns: 1fr; }
+    .ui-edit-booking__tabs { gap: 14px; }
+  }
 }
 
 /* Reset border ala Preflight. tailwind.config mematikan `preflight`, sehingga

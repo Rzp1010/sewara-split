@@ -119,6 +119,7 @@ export default function ModalEditTransaksi({
   const [editSnDipilih, setEditSnDipilih] = useState("");
   const [showEditSn, setShowEditSn] = useState(false);
   const [tabAktif, setTabAktif] = useState("penyewa");
+  const [tambahTerbuka, setTambahTerbuka] = useState(false);
   const [konfirmasiEdit, setKonfirmasiEdit] = useState(null);
   const snapshotAwal = useMemo(() => JSON.stringify({
     penyewa: trx.penyewa || "",
@@ -347,6 +348,11 @@ export default function ModalEditTransaksi({
     setEditSnDipilih("");
     setEditSnOptions([]);
     setShowEditSn(false);
+  }
+
+  function geserWaktuKembali(deltaJam) {
+    const dasar = editForm.waktu_kembali_rencana || editForm.waktu_ambil_rencana || new Date();
+    ubahEditWaktu({ waktu_kembali_rencana: new Date(new Date(dasar).getTime() + deltaJam * 3600000) });
   }
 
   function hapusEditItem(idx) {
@@ -700,7 +706,24 @@ export default function ModalEditTransaksi({
       setLoading("");
     }
   }
-  if (!trx || typeof document === "undefined") return null;
+if (!trx || typeof document === "undefined") return null;
+
+  const subtotalEdit = editItems.reduce(
+    (sum, item) => sum + (Number(item.subtotal) || 0),
+    0,
+  );
+  const diskonCustomNilai = Math.max(0, Number(diskonCustomInput) || 0);
+  const potonganCustom =
+    diskonCustomTipe === "%"
+      ? Math.round((subtotalEdit * Math.min(diskonCustomNilai, 100)) / 100)
+      : Math.min(diskonCustomNilai, subtotalEdit);
+  const pembayaranTercatat = (trx.pembayaran?.riwayatBayar || []).reduce(
+    (sum, bayar) => sum + (Number(bayar.jumlah) || 0),
+    0,
+  );
+  const jamKembali = editForm.waktu_kembali_rencana
+    ? new Date(editForm.waktu_kembali_rencana).toLocaleString("id-ID")
+    : "Belum ada perubahan";
 
   return (
     <>
@@ -713,18 +736,73 @@ export default function ModalEditTransaksi({
           onSimpan={simpanKunciSNEdit}
         />
       )}
-      {konfirmasiEdit && createPortal(
-        <div onClick={() => !loading && setKonfirmasiEdit(null)} className="ui-v2 fixed inset-0 z-[10001] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" aria-labelledby="confirm-edit-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-[560px] overflow-hidden rounded-[14px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[13px] shadow-2xl">
-            <div className="border-b border-[var(--border-color)] px-[18px] py-3.5"><h3 id="confirm-edit-title" className="text-sm font-bold">Konfirmasi perubahan</h3><p className="mt-1 text-[11px] text-[var(--text-muted)]">{trx.no_invoice}</p></div>
-            <div className="max-h-[60vh] overflow-y-auto px-[18px] py-2">
-              {konfirmasiEdit.perubahan.map((grup, gi) => <section key={`${grup.grup}-${gi}`} className="border-b border-[var(--border-color)] py-2.5 last:border-0"><h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{grup.grup}</h4>{grup.baris.map(([label, lama, baru], ri) => <div key={`${label}-${ri}`} className="grid grid-cols-[minmax(90px,0.7fr)_minmax(0,1.3fr)] gap-3 py-1.5"><span className="text-[var(--text-secondary)]">{label}</span><span className="break-words text-right"><del className="text-[var(--text-muted)]">{lama}</del><span className="mx-1.5 text-[var(--text-muted)]">→</span><strong className="font-semibold text-[var(--text-primary)]">{baru}</strong></span></div>)}</section>)}
-              <div className="flex items-center justify-between border-t border-[var(--border-color)] py-2.5 text-xs"><span className="text-[var(--text-secondary)]">Pembayaran tercatat tetap</span><strong>{formatRupiah((trx.pembayaran?.riwayatBayar || []).reduce((sum, bayar) => sum + (Number(bayar.jumlah) || 0), 0))}</strong></div>
+
+      {konfirmasiEdit &&
+        createPortal(
+          <div
+            onClick={() => !loading && setKonfirmasiEdit(null)}
+            className="ui-v2 fixed inset-0 z-[10001] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-edit-title"
+              onClick={(e) => e.stopPropagation()}
+              className="ui-edit-booking"
+            >
+              <div className="ui-edit-booking__head">
+                <div className="ui-edit-booking__who">
+                  <span id="confirm-edit-title" className="ui-edit-booking__name">
+                    Konfirmasi perubahan
+                  </span>
+                  <span className="ui-edit-booking__inv">{trx.no_invoice}</span>
+                </div>
+              </div>
+              <div className="ui-edit-booking__cbody">
+                {konfirmasiEdit.perubahan.map((grup, gi) => (
+                  <div key={`${grup.grup}-${gi}`} className="ui-edit-booking__cgrp">
+                    <div className="ui-edit-booking__cgt">{grup.grup}</div>
+                    {grup.baris.map(([label, lama, baru], ri) => (
+                      <div key={`${label}-${ri}`} className="ui-edit-booking__crow">
+                        <span className="ui-edit-booking__ck">{label}</span>
+                        <span className="ui-edit-booking__cv">
+                          <s>{lama}</s> → <b>{baru}</b>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                <div className="ui-edit-booking__cnote">
+                  Pembayaran tercatat {formatRupiah(pembayaranTercatat)} tidak berubah.
+                  Perubahan dicatat di log aktivitas.
+                </div>
+              </div>
+              <div className="ui-edit-booking__foot">
+                <span />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(loading)}
+                    onClick={() => setKonfirmasiEdit(null)}
+                    className="ui-button ui-button--secondary"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(loading)}
+                    onClick={konfirmasiSimpanEdit}
+                    className="ui-button ui-button--primary"
+                  >
+                    {loading ? "Menyimpan..." : "Konfirmasi simpan"}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-[var(--border-color)] px-[18px] py-3"><button type="button" disabled={Boolean(loading)} onClick={() => setKonfirmasiEdit(null)} className="rounded-lg border border-[var(--border-color)] px-3.5 py-2 text-xs font-semibold disabled:opacity-50">Kembali edit</button><button type="button" disabled={Boolean(loading)} onClick={konfirmasiSimpanEdit} className="rounded-lg bg-[#579171] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50">{loading ? "Menyimpan…" : "Simpan perubahan"}</button></div>
-          </div>
-        </div>, document.body,
-      )}
+          </div>,
+          document.body,
+        )}
+
       {createPortal(
         <div
           onClick={() => onClose()}
@@ -732,222 +810,243 @@ export default function ModalEditTransaksi({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[90vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[14px] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[13px] leading-[1.4] shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-transaction-title"
+            className="ui-edit-booking"
           >
-            <div className="flex items-center justify-between gap-3 px-[18px] py-3.5">
-              <h3 id="edit-transaction-title" className="text-lg font-semibold">
-                <span className="block text-sm font-bold">{editForm.penyewa || trx.no_invoice}</span>
-                <span className="mr-2 font-mono text-[11px] font-normal text-[var(--text-muted)]">{trx.no_invoice}</span>
-                <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-1 text-[10.5px] font-semibold text-[var(--text-secondary)]">{trx.status}</span>
-              </h3>
+            <div className="ui-edit-booking__head">
+              <div className="ui-edit-booking__who">
+                <span id="edit-transaction-title" className="ui-edit-booking__name">
+                  {editForm.penyewa || trx.no_invoice}
+                </span>
+                <span className="ui-edit-booking__inv">{trx.no_invoice}</span>
+                <span className="ui-edit-booking__st">{trx.status}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => onClose()}
                 aria-label="Tutup"
-                className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-xl font-semibold text-[var(--text-secondary)] transition-colors hover:bg-surface-secondary focus:outline-none"
+                title="Tutup"
+                className="ui-edit-booking__x"
               >
                 &times;
               </button>
             </div>
 
-            <div role="tablist" aria-label="Bagian edit booking" className="flex gap-5 overflow-x-auto border-b border-[var(--border-color)] px-[18px]">
+            <div role="tablist" aria-label="Bagian edit booking" className="ui-edit-booking__tabs">
               {[
                 ["penyewa", "Penyewa"],
                 ["jadwal", "Jadwal"],
                 ["barang", "Barang"],
                 ["pembayaran", "Pembayaran"],
               ].map(([id, label]) => (
-                <button key={id} type="button" role="tab" aria-selected={tabAktif === id} onClick={() => setTabAktif(id)} className={`shrink-0 border-b-2 py-2.5 text-xs font-semibold ${tabAktif === id ? "border-[var(--text-primary)] text-[var(--text-primary)]" : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"}`}>
-                  {id === "barang" ? <>Barang <span className="ml-1 text-[10.5px] text-[var(--text-muted)]">{editItems.length}</span></> : label}
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tabAktif === id}
+                  onClick={() => setTabAktif(id)}
+                  className="ui-edit-booking__tab"
+                >
+                  {label}
+                  {id === "barang" && (
+                    <span className="ui-edit-booking__tab-n">{editItems.length}</span>
+                  )}
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-[18px] py-[18px]">
-              {/* Identitas Penyewa */}
-              {tabAktif === "penyewa" && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="col-span-full flex min-w-0 flex-col gap-1">
-                  <label className="text-[11.5px] font-medium text-[var(--text-secondary)]">Penyewa</label>
+            {tabAktif === "penyewa" && (
+              <div className="ui-edit-booking__pane">
+                <div className="ui-edit-booking__grid">
+                  <div className="ui-edit-booking__f">
+                    <label className="ui-edit-booking__l" htmlFor="edit_penyewa_nama">
+                      Nama
+                    </label>
                     <input
+                      id="edit_penyewa_nama"
+                      className="ui-edit-booking__in"
                       value={editForm.penyewa}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, penyewa: e.target.value })
-                      }
-                      className="h-[34px] w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--ui-blue)] focus:ring-[3px] focus:ring-[var(--ui-blue-soft)]"
+                      onChange={(e) => setEditForm({ ...editForm, penyewa: e.target.value })}
                     />
                   </div>
-                  <div>
-                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">No. HP</label>
-                    <InputHP name="hp_penyewa" ariaLabel="No. HP penyewa" value={editForm.hp_penyewa || ""} onChange={(hp_penyewa) => setEditForm({ ...editForm, hp_penyewa })} daftarPembanding={daftarMember} onPilihDuplikat={(orang) => setEditForm({ ...editForm, penyewa: orang.nama, hp_penyewa: hpNormal(orang.hp), alamat_penyewa: orang.alamat || editForm.alamat_penyewa })} />
+                  <div className="ui-edit-booking__f">
+                    <label className="ui-edit-booking__l">No. HP</label>
+                    <InputHP
+                      name="hp_penyewa"
+                      ariaLabel="No. HP penyewa"
+                      value={editForm.hp_penyewa || ""}
+                      onChange={(hp_penyewa) => setEditForm({ ...editForm, hp_penyewa })}
+                      daftarPembanding={daftarMember}
+                      onPilihDuplikat={(orang) =>
+                        setEditForm({
+                          ...editForm,
+                          penyewa: orang.nama,
+                          hp_penyewa: hpNormal(orang.hp),
+                          alamat_penyewa: orang.alamat || editForm.alamat_penyewa,
+                        })
+                      }
+                    />
                   </div>
-                  <div>
-                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Jaminan</label>
-                    <div className="flex flex-wrap gap-2">
-                      {daftarJaminan.map((o) => {
+                  <div className="ui-edit-booking__f ui-edit-booking__full">
+                    <label className="ui-edit-booking__l" htmlFor="edit_penyewa_alamat">
+                      Alamat
+                    </label>
+                    <textarea
+                      id="edit_penyewa_alamat"
+                      rows={2}
+                      className="ui-edit-booking__ta"
+                      value={editForm.alamat_penyewa}
+                      onChange={(e) => setEditForm({ ...editForm, alamat_penyewa: e.target.value })}
+                    />
+                  </div>
+                  <div className="ui-edit-booking__f ui-edit-booking__full">
+                    <span className="ui-edit-booking__l">Jaminan</span>
+                    <div className="ui-edit-booking__chips">
+                      {daftarJaminan.map((jaminan) => {
                         const arr = editForm.jaminan_sewa || [];
-                        const aktif = arr.includes(o);
+                        const aktif = arr.includes(jaminan);
                         const nonaktif =
-                          o !== TANPA_JAMINAN &&
-                          arr.includes(TANPA_JAMINAN);
+                          jaminan !== TANPA_JAMINAN && arr.includes(TANPA_JAMINAN);
                         return (
                           <button
-                            key={o}
+                            key={jaminan}
                             type="button"
+                            aria-pressed={aktif}
                             disabled={nonaktif}
                             onClick={() =>
                               setEditForm({
                                 ...editForm,
-                                jaminan_sewa: toggleJaminan(arr, o),
+                                jaminan_sewa: toggleJaminan(arr, jaminan),
                               })
                             }
-                            className={`${aktif ? "rounded-lg px-3 py-1.5 text-xs font-medium bg-[#7181E0] text-white border-0" : "rounded-lg px-3 py-1.5 text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-0 hover:bg-[var(--bg-subtle)]"} ${nonaktif ? "opacity-40 cursor-not-allowed" : ""}`}
+                            className="ui-edit-booking__chip disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            {aktif ? "✓ " : ""}
-                            {o}
+                            {jaminan}
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                  <div className="col-span-full">
-                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Alamat</label>
-                    <textarea
-                      value={editForm.alamat_penyewa}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          alamat_penyewa: e.target.value,
-                        })
-                      }
-                      rows={2}
-                      className="w-full resize-y rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60"
-                    />
-                  </div>
-                </div>}
+                </div>
+              </div>
+            )}
 
-              {/* Jadwal */}
-              {tabAktif === "jadwal" && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Waktu ambil</label>
-                  <DateTimePicker
+            {tabAktif === "jadwal" && (
+              <div className="ui-edit-booking__pane">
+                <div className="ui-edit-booking__grid">
+                  <div className="ui-edit-booking__f">
+                    <span className="ui-edit-booking__l">Waktu ambil</span>
+                    <DateTimePicker
                       value={editForm.waktu_ambil_rencana}
-                      onChange={(v) =>
-                        ubahEditWaktu({ waktu_ambil_rencana: v })
-                      }
+                      onChange={(v) => ubahEditWaktu({ waktu_ambil_rencana: v })}
                       minDate={new Date()}
                       filterTime={filterTime}
                       showTime
                       placeholder="Pilih tgl & jam"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Waktu kembali</label>
+                  <div className="ui-edit-booking__f">
+                    <span className="ui-edit-booking__l">Waktu kembali</span>
                     <DateTimePicker
                       value={editForm.waktu_kembali_rencana}
-                      onChange={(v) =>
-                        ubahEditWaktu({ waktu_kembali_rencana: v })
-                      }
+                      onChange={(v) => ubahEditWaktu({ waktu_kembali_rencana: v })}
                       minDate={editForm.waktu_ambil_rencana || new Date()}
                       showTime
                       placeholder="Pilih tgl & jam"
                     />
                   </div>
-                </div>}
+                </div>
+                <div className="ui-edit-booking__adj">
+                  <div className="ui-edit-booking__adj-h">
+                    <span className="ui-edit-booking__l">Ubah waktu kembali</span>
+                    <span className="ui-edit-booking__newtime">Kembali: {jamKembali}</span>
+                  </div>
+                  <div className="ui-edit-booking__quick">
+                    {[6, 12, 24].map((jam) => (
+                      <button
+                        key={jam}
+                        type="button"
+                        className="ui-edit-booking__qbtn"
+                        onClick={() => geserWaktuKembali(jam)}
+                      >
+                        +{jam} jam
+                      </button>
+                    ))}
+                    <span className="ui-edit-booking__qsep" />
+                    {[-6, -12].map((jam) => (
+                      <button
+                        key={jam}
+                        type="button"
+                        className="ui-edit-booking__qbtn ui-edit-booking__qbtn--minus"
+                        onClick={() => geserWaktuKembali(jam)}
+                      >
+                        −{Math.abs(jam)} jam
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
-              {/* Aksesoris */}
-              {tabAktif === "barang" && <>
-              {printilanDaftar.length > 0 && (
-                <PanelAksesoris
-                  varian="modal"
-                  daftar={printilanDaftar}
-                  terpilih={editPrintilanTerpilih}
-                  custom={editPrintilanCustom}
-                  onToggle={(item, dicentang) =>
-                    setEditPrintilanTerpilih(
-                      dicentang
-                        ? [...editPrintilanTerpilih, item]
-                        : editPrintilanTerpilih.filter((x) => x !== item),
-                    )
-                  }
-                  onChangeCustom={setEditPrintilanCustom}
-                />
-              )}
-
-              {/* Barang */}
-              <div className="mt-3 rounded-xl border-2 border-solid border-[var(--border-color)] overflow-x-auto">
-                <p className="font-semibold mb-2 px-3 pt-3">Barang</p>
-                <table className="w-full min-w-[640px] border-collapse text-sm">
-                  <thead className="bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+            {tabAktif === "barang" && (
+              <div className="ui-edit-booking__pane">
+                <table className="ui-edit-booking__tbl">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-left">Nama Barang</th>
-                      <th className="px-4 py-3 text-center">Qty</th>
-                      <th className="px-4 py-3 text-left">S/N / Komponen</th>
-                      <th className="px-4 py-3 text-right">Aksi</th>
+                      <th>Nama</th>
+                      <th style={{ width: 64 }}>Qty</th>
+                      <th>S/N</th>
+                      <th className="ui-edit-booking__r" style={{ width: 56 }}></th>
                     </tr>
                   </thead>
                   <tbody>
                     {editItems.length === 0 && (
                       <tr>
-                        <td
-                          colSpan={4}
-                          className="px-4 py-6 text-center text-[var(--text-secondary)] italic"
-                        >
+                        <td colSpan={4} className="ui-edit-booking__sn">
                           Belum ada barang.
                         </td>
                       </tr>
                     )}
                     {editItems.map((item, idx) => (
-                      <tr key={idx} className="bg-[var(--bg-surface)] even:bg-[var(--bg-subtle)]">
-                        <td className="px-4 py-3 align-middle font-semibold">
-                          {item.ref?.nama ?? "barang tidak ditemukan"}
+                      <tr key={idx}>
+                        <td>{item.ref?.nama ?? "barang tidak ditemukan"}</td>
+                        <td>
+                          <input
+                            className="ui-edit-booking__qty"
+                            inputMode="numeric"
+                            value={item.qty}
+                            onChange={(e) => ubahQtyEdit(idx, e.target.value.replace(/\D/g, ""))}
+                            aria-label={`Jumlah ${item.ref?.nama ?? "barang tidak ditemukan"}`}
+                          />
                         </td>
-                        <td className="px-4 py-3 align-middle text-center text-[var(--text-secondary)]">
-                          <input type="text" inputMode="numeric" value={item.qty} onChange={(e) => ubahQtyEdit(idx, e.target.value.replace(/\D/g, ""))} className="w-16 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1 text-center" aria-label={`Jumlah ${item.ref?.nama ?? "barang tidak ditemukan"}`} />
-                        </td>
-                        <td className="px-4 py-3 align-middle text-[var(--text-secondary)]">
+                        <td className="ui-edit-booking__sn">
                           {item.ref.jenis === "satuan" ? (
                             <button
                               type="button"
                               onClick={() => kunciSNEdit()}
-                              className="inline-block max-w-full truncate align-bottom text-xs text-[#7181E0] underline decoration-dotted"
-                              style={{ fontFamily: "ui-monospace, monospace" }}
+                              className="ui-edit-booking__sn-btn"
                               title="Klik untuk memilih S/N"
                             >
                               {item.sn || "Pilih S/N"}
                             </button>
+                          ) : (item.assignedSNs || []).length === 0 ? (
+                            <span>Paket Bundling</span>
                           ) : (
-                            <div className="flex flex-col gap-1">
-                              {(item.assignedSNs || []).length === 0 ? (
-                                <span className="text-xs">Paket Bundling</span>
-                              ) : (
-                                (item.assignedSNs || []).map((a, ai) => (
-                                  <div key={ai}>
-                                    <span className="font-semibold">
-                                      {a.nama}:
-                                    </span>{" "}
-                                    <span
-                                      className="text-xs"
-                                      style={{
-                                        fontFamily: "ui-monospace, monospace",
-                                      }}
-                                    >
-                                      {(a.sns || []).join(", ")}
-                                    </span>
-                                  </div>
-                                ))
-                              )}
-                            </div>
+                            (item.assignedSNs || []).map((a, ai) => (
+                              <div key={ai}>
+                                <span className="font-semibold">{a.nama}:</span>{" "}
+                                {(a.sns || []).join(", ")}
+                              </div>
+                            ))
                           )}
                         </td>
-                        <td className="px-4 py-3 align-middle text-right">
+                        <td className="ui-edit-booking__r">
                           <button
                             type="button"
                             onClick={() => hapusEditItem(idx)}
-                            className="border-0 bg-transparent text-xs font-bold text-danger"
-                            style={{ cursor: "pointer" }}
+                            className="ui-edit-booking__del"
                           >
                             Hapus
                           </button>
@@ -956,102 +1055,226 @@ export default function ModalEditTransaksi({
                     ))}
                   </tbody>
                 </table>
-              </div>
 
-              {getFITUR().memberPromo && (
-                <section className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3">
-                  <h4 className="mb-3 text-sm font-semibold">Diskon</h4>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Diskon member (tetap)</label>
-                      <div className="rounded-md border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-secondary)]" aria-readonly="true">
-                        {trx.diskon?.memberNama ? `${trx.diskon.memberNama} — ${trx.diskon.memberPersen || 0}% (${formatRupiah(Number(trx.diskon.diskonMember) || 0)})` : "Tidak ada diskon member"}
-                      </div>
+                {printilanDaftar.length > 0 && (
+                  <div className="ui-edit-booking__f" style={{ marginTop: 14 }}>
+                    <span className="ui-edit-booking__l">Aksesoris</span>
+                    <div className="ui-edit-booking__checks">
+                      {printilanDaftar.map((item) => (
+                        <label key={item} className="ui-edit-booking__check">
+                          <input
+                            type="checkbox"
+                            checked={editPrintilanTerpilih.includes(item)}
+                            onChange={(e) =>
+                              setEditPrintilanTerpilih(
+                                e.target.checked
+                                  ? [...editPrintilanTerpilih, item]
+                                  : editPrintilanTerpilih.filter((x) => x !== item),
+                              )
+                            }
+                          />
+                          {item}
+                        </label>
+                      ))}
                     </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Kode promo</label>
-                      <div className="flex gap-2">
-                        <input value={kodePromoInput} onChange={(e) => setKodePromoInput(e.target.value.toUpperCase())} placeholder="Masukkan kode promo" className="min-w-0 flex-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm" />
-                        <button type="button" onClick={terapkanPromoEdit} className="rounded-md bg-[#7181E0] px-3 py-2 text-xs font-semibold text-white">Terapkan</button>
-                        {kodePromoEdit && <button type="button" onClick={() => { setKodePromoEdit(""); setKodePromoInput(""); setPromoTerapkanUlang(false); setPilihSatu(null); }} className="rounded-md border border-[var(--border-color)] px-3 py-2 text-xs">Hapus</button>}
-                      </div>
-                      {promoTerpilih && <p className="mt-1 text-xs text-[var(--text-secondary)]">Aktif: {promoTerpilih.kode} ({promoTerpilih.diskon_persen}%)</p>}
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">Diskon custom</label>
-                      <div className="flex gap-2">
-                        <input value={diskonCustomInput} onChange={(e) => { setDiskonCustomDirty(true); setDiskonCustomInput(e.target.value.replace(/\D/g, "")); }} inputMode="numeric" className="min-w-0 flex-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm" placeholder="0" />
-                        <select value={diskonCustomTipe} onChange={(e) => { setDiskonCustomDirty(true); setDiskonCustomTipe(e.target.value); }} className="rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm"><option value="%">%</option><option value="Rp">Rp</option></select>
-                      </div>
+                    <input
+                      type="text"
+                      className="ui-edit-booking__in"
+                      style={{ marginTop: 8 }}
+                      value={editPrintilanCustom}
+                      onChange={(e) => setEditPrintilanCustom(e.target.value)}
+                      placeholder="Aksesoris lain (pisahkan dengan koma)..."
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  aria-expanded={tambahTerbuka}
+                  onClick={() => setTambahTerbuka((v) => !v)}
+                  className="ui-edit-booking__add-t"
+                >
+                  <span aria-hidden="true" className="ui-edit-booking__add-caret">
+                    &#9654;
+                  </span>
+                  Tambah barang
+                </button>
+                {tambahTerbuka && (
+                  <div className="ui-edit-booking__add-b">
+                    <SearchableSelect
+                      options={opsiEdit}
+                      value={editSelectedId}
+                      onChange={async (v) => {
+                        setEditSelectedId(v);
+                        if (v) {
+                          await isiSnEdit(v);
+                          const qtyInp = document.getElementById("edit_qty_input");
+                          if (qtyInp) {
+                            qtyInp.style.display = "";
+                            qtyInp.value = 1;
+                          }
+                        }
+                      }}
+                      placeholder="Pilih barang dari katalog"
+                    />
+                    <div className="ui-edit-booking__add-r">
+                      <input
+                        id="edit_qty_input"
+                        type="text"
+                        inputMode="numeric"
+                        defaultValue={1}
+                        placeholder="Qty"
+                        className="ui-edit-booking__in"
+                        onChange={(e) => {
+                          e.target.value = e.target.value.replace(/\D/g, "");
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={tambahEditItem}
+                        className="ui-button ui-button--primary"
+                      >
+                        Tambahkan
+                      </button>
                     </div>
                   </div>
-                  {aturanDiskon.stack === "satu" && memberDiskonTerpilih && promoTerpilih && <div className="mt-3 flex gap-2"><button type="button" onClick={() => setPilihSatu("member")} aria-pressed={pilihSatu === "member"} className="rounded-md border px-3 py-1.5 text-xs">Pakai member</button><button type="button" onClick={() => setPilihSatu("promo")} aria-pressed={pilihSatu === "promo"} className="rounded-md border px-3 py-1.5 text-xs">Pakai promo</button></div>}
-                </section>
-              )}
+                )}
+              </div>
+            )}
 
-              {/* Tambah Barang */}
-              <details className="mt-3 rounded-xl border-2 border-solid border-[#7181E0] bg-[#7181E0]/10 p-3">
-                <summary
-                  className="text-xs font-bold"
-                  style={{
-                    color: "#7181E0",
-                    cursor: "pointer",
-                    userSelect: "none",
-                  }}
-                >
-                  + Tambah Barang
-                </summary>
-                <div className="flex flex-col gap-2 mt-2">
-                  <SearchableSelect
-                    options={opsiEdit}
-                    value={editSelectedId}
-                    onChange={async (v) => {
-                      setEditSelectedId(v);
-                      if (v) {
-                        await isiSnEdit(v);
-                        const qtyInp =
-                          document.getElementById("edit_qty_input");
-                        if (qtyInp) {
-                          const item = inv.find((i) => i.id == v);
-                           qtyInp.style.display = "";
-                          qtyInp.value = 1;
-                        }
-                      }
-                    }}
-                    placeholder="-- Pilih Barang --"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    id="edit_qty_input"
-                    className="w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light"
-                    defaultValue={1}
-                    onChange={(e) => {
-                      e.target.value = e.target.value.replace(/\D/g, "");
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={tambahEditItem}
-                    className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[#579171] text-white shadow-sm hover:bg-[#447057] w-full"
-                  >
-                    Tambahkan
-                  </button>
+            {tabAktif === "pembayaran" && (
+              <div className="ui-edit-booking__pane">
+                <div className="ui-edit-booking__sum">
+                  <div className="ui-edit-booking__srow">
+                    <span className="ui-edit-booking__k">Subtotal</span>
+                    <span className="ui-edit-booking__v">{formatRupiah(subtotalEdit)}</span>
+                  </div>
+
+                  {getFITUR().memberPromo && (
+                    <>
+                      <div className="ui-edit-booking__srow">
+                        <span className="ui-edit-booking__k">Diskon</span>
+                        <div className="ui-edit-booking__grp">
+                          <select
+                            value={diskonCustomTipe}
+                            aria-label="Tipe diskon"
+                            onChange={(e) => {
+                              setDiskonCustomDirty(true);
+                              setDiskonCustomTipe(e.target.value);
+                            }}
+                          >
+                            <option value="Rp">Rp</option>
+                            <option value="%">%</option>
+                          </select>
+                          <input
+                            value={diskonCustomInput}
+                            inputMode="numeric"
+                            aria-label="Nilai diskon"
+                            onChange={(e) => {
+                              setDiskonCustomDirty(true);
+                              setDiskonCustomInput(e.target.value.replace(/\D/g, ""));
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="ui-edit-booking__srow ui-edit-booking__srow--hint">
+                        <span className="ui-edit-booking__k"></span>
+                        <span className="ui-edit-booking__hint">
+                          {diskonCustomTipe === "%"
+                            ? `${diskonCustomNilai}% = potongan ${formatRupiah(potonganCustom)}`
+                            : `Potongan ${formatRupiah(potonganCustom)}`}
+                        </span>
+                      </div>
+
+                      <div className="ui-edit-booking__f" style={{ marginTop: 12 }}>
+                        <span className="ui-edit-booking__l">Diskon member (tetap)</span>
+                        <span className="ui-edit-booking__inv">
+                          {trx.diskon?.memberNama
+                            ? `${trx.diskon.memberNama} — ${trx.diskon.memberPersen || 0}% (${formatRupiah(Number(trx.diskon.diskonMember) || 0)})`
+                            : "Tidak ada diskon member"}
+                        </span>
+                      </div>
+
+                      <div className="ui-edit-booking__f" style={{ marginTop: 12 }}>
+                        <span className="ui-edit-booking__l">Kode promo</span>
+                        <div className="flex gap-2">
+                          <input
+                            className="ui-edit-booking__in"
+                            value={kodePromoInput}
+                            onChange={(e) => setKodePromoInput(e.target.value.toUpperCase())}
+                            placeholder="Masukkan kode promo"
+                          />
+                          <button
+                            type="button"
+                            onClick={terapkanPromoEdit}
+                            className="ui-button ui-button--secondary"
+                          >
+                            Terapkan
+                          </button>
+                          {kodePromoEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setKodePromoEdit("");
+                                setKodePromoInput("");
+                                setPromoTerapkanUlang(false);
+                                setPilihSatu(null);
+                              }}
+                              className="ui-edit-booking__qbtn"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                        {promoTerpilih && (
+                          <span className="ui-edit-booking__hint">
+                            Aktif: {promoTerpilih.kode} ({promoTerpilih.diskon_persen}%)
+                          </span>
+                        )}
+                      </div>
+
+                      {aturanDiskon.stack === "satu" && memberDiskonTerpilih && promoTerpilih && (
+                        <div className="ui-edit-booking__f" style={{ marginTop: 12 }}>
+                          <span className="ui-edit-booking__l">Sumber diskon</span>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              aria-pressed={pilihSatu === "member"}
+                              onClick={() => setPilihSatu("member")}
+                              className="ui-edit-booking__chip"
+                            >
+                              Pakai member
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={pilihSatu === "promo"}
+                              onClick={() => setPilihSatu("promo")}
+                              className="ui-edit-booking__chip"
+                            >
+                              Pakai promo
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <div className="ui-edit-booking__srow ui-edit-booking__srow--total">
+                    <span className="ui-edit-booking__k">Total</span>
+                    <span className="ui-edit-booking__v">
+                      {formatRupiah(trx.total_akhir || 0)}
+                    </span>
+                  </div>
+                  <p className="ui-edit-booking__hint" style={{ marginTop: 12 }}>
+                    Pembayaran tercatat {formatRupiah(pembayaranTercatat)} tidak berubah saat
+                    mengedit. Total diperbarui setelah Simpan.
+                  </p>
                 </div>
-              </details>
-              </>}
+              </div>
+            )}
 
-              {tabAktif === "pembayaran" && <div className="flex flex-col">
-                <div className="flex items-center justify-between border-b border-[var(--border-color)] py-2.5 text-[13px]"><span className="text-[var(--text-secondary)]">Subtotal barang</span><span className="font-semibold tabular-nums">{formatRupiah(editItems.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0))}</span></div>
-                {diskonTersimpanAda && <div className="flex items-center justify-between border-b border-[var(--border-color)] py-2.5 text-[13px]"><span className="text-[var(--text-secondary)]">Diskon</span><span className="font-semibold tabular-nums">-{formatRupiah(Number(trx.diskon.totalDiskon) || 0)}</span></div>}
-                <div className="flex items-center justify-between border-b border-[var(--border-color)] py-2.5 text-[13px]"><span className="text-[var(--text-secondary)]">Pembayaran tercatat</span><span className="font-semibold tabular-nums">{formatRupiah((trx.pembayaran?.riwayatBayar || []).reduce((sum, bayar) => sum + (Number(bayar.jumlah) || 0), 0))}</span></div>
-                <div className="flex items-center justify-between pt-3 text-[13px] font-semibold"><span>Total</span><span className="text-lg font-bold tabular-nums">{formatRupiah(trx.total_akhir || 0)}</span></div>
-                <p className="mt-3 text-xs text-[var(--text-muted)]">Pembayaran tercatat tidak berubah saat mengedit transaksi.</p>
-              </div>}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-solid border-[var(--border-color)] px-[18px] py-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="ui-edit-booking__foot">
+              <div>
                 {onBatalkan && (
                   <button
                     type="button"
@@ -1064,29 +1287,31 @@ export default function ModalEditTransaksi({
                     }
                     className={
                       trx.status === "Disewa" || loading
-                        ? "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 border-2 border-solid border-[#7181E0] text-[#7181E0] bg-transparent disabled:cursor-not-allowed disabled:opacity-60"
-                        : "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[#F04438] text-white shadow-sm hover:bg-[#d03a2f]"
+                        ? "ui-button ui-button--secondary"
+                        : "ui-button ui-button--danger"
                     }
                   >
                     Batalkan
                   </button>
                 )}
+              </div>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onClose()}
-                  className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary"
+                  className="ui-button ui-button--secondary"
                 >
-                  Tutup
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={simpanEdit}
+                  disabled={Boolean(loading) || !adaPerubahan}
+                  className="ui-button ui-button--primary"
+                >
+                  {loading ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={simpanEdit}
-                disabled={Boolean(loading) || !adaPerubahan}
-                className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[#579171] text-white shadow-sm hover:bg-[#447057] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Simpan
-              </button>
             </div>
           </div>
         </div>,
