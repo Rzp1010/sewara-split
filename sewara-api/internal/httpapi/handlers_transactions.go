@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -372,6 +373,41 @@ func diskonTersimpan(raw json.RawMessage) float64 {
 	return diskon.Total
 }
 
+func nilaiFinansialBerubah(body map[string]any, tersimpan *db.TransactionDetail) bool {
+	if biaya, ok := body["biaya"].(float64); ok && biaya != tersimpan.Biaya {
+		return true
+	}
+	if totalAkhir, ok := body["total_akhir"].(float64); ok && totalAkhir != tersimpan.TotalAkhir {
+		return true
+	}
+	if diskon, ok := body["diskon"]; ok {
+		kirim, err := json.Marshal(diskon)
+		if err != nil || !jsonEqual(kirim, tersimpan.Diskon) {
+			return true
+		}
+	}
+	return false
+}
+
+func jsonEqual(a, b []byte) bool {
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
+		return string(a) == string(b)
+	}
+	return reflect.DeepEqual(va, vb)
+}
+
+func perluKonfirmasiPerubahanFinansial(body map[string]any, tersimpan *db.TransactionDetail) bool {
+	adaPembayaran := tersimpan.TotalAkhir <= 0 && diskonTersimpan(tersimpan.Diskon) > 0
+	for _, pembayaran := range tersimpan.Payments {
+		if pembayaran.Amount > 0 {
+			adaPembayaran = true
+			break
+		}
+	}
+	return adaPembayaran && nilaiFinansialBerubah(body, tersimpan)
+}
+
 func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Request, me db.Identity) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -411,14 +447,7 @@ func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Re
 			writeError(w, http.StatusNotFound, CodeNotFound, "Transaction not found")
 			return
 		}
-		adaPembayaran := detail.TotalAkhir <= 0 && diskonTersimpan(detail.Diskon) > 0
-		for _, pembayaran := range detail.Payments {
-			if pembayaran.Amount > 0 {
-				adaPembayaran = true
-				break
-			}
-		}
-		if adaPembayaran && !konfirmasiPerubahanTotal {
+		if perluKonfirmasiPerubahanFinansial(body, detail) && !konfirmasiPerubahanTotal {
 			writeValidationError(w, "Transaksi sudah memiliki pembayaran. Konfirmasi perubahan total diperlukan.", nil)
 			return
 		}
