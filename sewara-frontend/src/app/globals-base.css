@@ -106,6 +106,15 @@
   .booking-modal-form { font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif; font-size: 13px; line-height: 1.45; }
   .booking-modal-form .ui-button { font-family: inherit; }
   .booking-modal-form .ui-control { font-family: inherit; }
+  .booking-modal-form .ui-booking-scope__table-wrap { @apply overflow-x-auto rounded-lg border; border-color: var(--border-color); background: var(--bg-surface); }
+  .booking-modal-form .ui-booking-scope__table { @apply w-full min-w-[560px] border-collapse text-sm; }
+  .booking-modal-form .ui-booking-scope__table thead { background: var(--bg-body); }
+  .booking-modal-form .ui-booking-scope__table th { @apply border-b border-r px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide; border-color: var(--border-color); color: var(--text-secondary); }
+  .booking-modal-form .ui-booking-scope__table td { @apply border-b border-r px-2 py-3; border-color: var(--border-color); }
+  .booking-modal-form .ui-booking-scope__table tbody tr:hover { background: var(--bg-subtle); }
+  .booking-modal-form .ui-booking-scope__table th:last-child, .booking-modal-form .ui-booking-scope__table td:last-child { border-right: 0; }
+  .booking-modal-form .ui-booking-scope__table-empty { padding: 1rem 0; text-align: center; font-style: italic; color: var(--text-secondary); }
+  .booking-modal-form .ui-booking-scope__table td.truncate { max-width: 1px; }
 
   /* Booking-only primitives; safe to reuse without restyling shared modals. */
   .ui-booking-scope .ui-booking-label { @apply mb-2 block text-[12.5px] font-bold tracking-[0.02em]; color: var(--text-secondary); }
