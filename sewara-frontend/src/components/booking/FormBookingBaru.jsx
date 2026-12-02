@@ -1185,9 +1185,6 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
       {mode === "page" && <h2 className="mb-5 text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
       <div className={`w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "mx-auto max-w-[600px] rounded-[14px]" : "rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="ui-booking-label--section">
-              Penyewa
-            </h3>
             {blacklistHit && (
               <div className="ui-booking-alert ui-booking-alert--danger">
                 <svg
@@ -1442,9 +1439,6 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           </section>
 
           <section className="border-b border-[var(--border-color)] py-5">
-            <h3 className="ui-booking-label--section">
-              Barang
-            </h3>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] items-end gap-3 mb-3">
               <div className="flex-[3] min-w-0">
                 <label className="ui-booking-label">
@@ -1833,9 +1827,6 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
           <section
             className="py-5"
           >
-            <h3 className="ui-booking-label--section">
-              Uang Muka / DP <span className="font-normal normal-case tracking-normal text-[var(--text-muted)]">(opsional)</span>
-            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
               <div>
                 <label className="ui-booking-label">
