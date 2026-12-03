@@ -369,6 +369,16 @@
   .ui-edit-booking__grp:focus-within { border-color: var(--ui-blue); box-shadow: 0 0 0 3px var(--ui-blue-soft); }
   .ui-edit-booking__grp select { padding: 0 10px; border: 0; border-right: 1px solid var(--border-color); background: var(--bg-body); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-primary); outline: none; cursor: pointer; }
   .ui-edit-booking__grp input { @apply min-w-0 flex-1; padding: 0 10px; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .ui-edit-booking__promo { @apply flex flex-col; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+  .ui-edit-booking__promo-add { @apply self-start; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ui-blue); cursor: pointer; }
+  .ui-edit-booking__promo-add:hover { text-decoration: underline; }
+  .ui-edit-booking__promo-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .ui-edit-booking__promo-err { font-size: 11.5px; color: var(--color-danger); }
+  .ui-edit-booking__promo-chip { @apply inline-flex items-center self-start; gap: 8px; padding: 5px 6px 5px 10px; border-radius: 7px; background: var(--color-success-soft); color: var(--color-success-text); font-size: 12px; font-weight: 600; }
+  .ui-edit-booking__promo-amt { font-variant-numeric: tabular-nums; }
+  .ui-edit-booking__promo-x { padding: 2px 6px; border: 0; border-radius: 4px; background: none; color: var(--color-success-text); font-size: 11px; cursor: pointer; }
+  .ui-edit-booking__promo-x:hover { background: color-mix(in srgb, var(--color-success) 14%, transparent); }
+  .ui-edit-booking__srow--diskon .ui-edit-booking__v { color: var(--color-danger-text); }
   .ui-edit-booking__srow--hint { padding-top: 0; border-bottom: 0; margin-top: -4px; }
   .ui-edit-booking__hint { font-size: 11px; color: var(--text-muted); }
   .ui-edit-booking__srow--total { padding-top: 14px; border-bottom: 0; }
