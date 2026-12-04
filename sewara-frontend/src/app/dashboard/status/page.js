@@ -64,51 +64,27 @@ const labelKondisi = (o) => o.label;
 const STATUS_CONFIG = {
   Booking: {
     badge: "bg-amber-500 text-white",
-    column: "bg-[var(--color-warning-soft,#fffbeb)]",
-    border: "border-[var(--color-warning-soft,#fffbeb)]",
-    text: "text-[var(--color-warning-text,#b45309)]",
-    headerBg: "#f59e0b",
-    headerText: "#fff",
+    headerBg: "var(--status-booking)",
   },
   Disewa: {
     badge: "bg-blue-500 text-white",
-    column: "bg-[var(--color-info-soft,#eff6ff)]",
-    border: "border-[var(--color-info-soft,#eff6ff)]",
-    text: "text-[var(--color-info-text,#1d4ed8)]",
-    headerBg: "#3b82f6",
-    headerText: "#fff",
+    headerBg: "var(--status-disewa)",
   },
   Mendekati: {
     badge: "bg-yellow-500 text-white",
-    column: "bg-[var(--color-warning-soft,#fffbeb)]",
-    border: "border-[var(--color-warning-soft,#fffbeb)]",
-    text: "text-[var(--color-warning-text,#b45309)]",
-    headerBg: "#eab308",
-    headerText: "#fff",
+    headerBg: "var(--status-mendekati)",
   },
   Telat: {
     badge: "bg-[var(--brand-danger)] text-white",
-    column: "bg-[var(--color-danger-soft,#fef2f2)]",
-    border: "border-[var(--color-danger-soft,#fef2f2)]",
-    text: "text-[var(--color-danger-text,#dc2626)]",
-    headerBg: "#F04438",
-    headerText: "#fff",
+    headerBg: "var(--status-telat)",
   },
   "Belum Selesai": {
     badge: "bg-indigo-500 text-white",
-    column: "bg-[var(--color-primary-soft,rgba(79,70,229,0.1))]",
-    border: "border-[var(--color-primary-soft,rgba(79,70,229,0.1))]",
-    text: "text-[var(--color-primary-soft-text,#4338ca)]",
-    headerBg: "#6366f1",
-    headerText: "#fff",
+    headerBg: "var(--status-belum-selesai)",
   },
   Selesai: {
     badge: "bg-[var(--brand-success)] text-white",
-    column: "bg-[var(--color-success-soft,#ecfdf5)]",
-    border: "border-[var(--color-success-soft,#ecfdf5)]",
-    text: "text-[var(--color-success-text,#047857)]",
-    headerBg: "#579171",
-    headerText: "#fff",
+    headerBg: "var(--status-selesai)",
   },
 };
 const BTN_PRIMARY = "ui-button ui-button--primary";
@@ -193,8 +169,8 @@ const KartuTrx = memo(function KartuTrx({
       draggable={t.status !== "Selesai" && t.status !== "Belum Selesai"}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      className="relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
-      style={{ cursor: "grab", borderLeft: `3px solid ${aksen}` }}
+      className="status-kanban-card relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
+      style={{ "--aksen": aksen }}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[10px] text-[var(--text-secondary)]">{t.no_invoice}</span>
@@ -1694,9 +1670,9 @@ export default function StatusPage() {
                     onClick={(e) => {
                       e.preventDefault();
                     }}
-                    className="status-kanban-col__head text-13 font-bold"
+                    className="status-kanban-col__head text-[13px] font-bold"
                     onMouseDown={(e) => e.preventDefault()}
-                    style={{ background: col.headerBg, color: col.headerText || "#fff" }}
+                    style={{ background: col.headerBg }}
                   >
                     {col.label}
                     <span className="status-kanban-col__count">
@@ -1760,14 +1736,14 @@ export default function StatusPage() {
               aria-label="Geser kanban ke kiri"
               title="Geser kanban ke kiri"
               disabled={boardScrollState.left}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary status-kanban-nav status-kanban-nav-left${submenuOpen ? " status-kanban-nav-left--shift" : ""}`}
+              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] status-kanban-nav status-kanban-nav-left${submenuOpen ? " status-kanban-nav-left--shift" : ""}`}
             >
               <span aria-hidden="true">‹</span>
             </button>
             <button
               type="button"
               onClick={() => scrollBoard(360)}
-              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary status-kanban-nav status-kanban-nav-right"
+              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] status-kanban-nav status-kanban-nav-right"
               aria-label="Geser kanban ke kanan"
               title="Geser kanban ke kanan"
               disabled={boardScrollState.right}
@@ -1789,8 +1765,7 @@ export default function StatusPage() {
                 className={`${BTN_PORTAL} ui-modal-overlay`}
               >
                 <div
-                  className="flex items-center justify-center"
-                  style={{ minHeight: "100%", padding: "1rem" }}
+                  className="flex min-h-full items-center justify-center p-4"
                 >
                   <div
                     onClick={(e) => e.stopPropagation()}
@@ -1818,51 +1793,48 @@ export default function StatusPage() {
                         </span>
                       </div>
                       <div
-                        className="grid grid-cols-1 sm:grid-cols-2"
-                        style={{ flexShrink: 0, minWidth: 0, gap: "0.75rem" }}
+                        className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2"
                       >
                         <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
                           <p className="font-semibold mb-2">
                             Identitas Penyewa
                           </p>
                           <p
-                            className="text-13 text-[var(--text-primary)] mb-0"
-                            style={{ wordBreak: "break-word" }}
+                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
                           >
                             Nama: <strong>{t.penyewa}</strong>
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             HP: {t.hp_penyewa || "-"}
                           </p>
                           <p
-                            className="text-13 text-[var(--text-primary)] mb-0"
-                            style={{ wordBreak: "break-word" }}
+                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
                           >
                             Alamat: {t.alamat_penyewa || "-"}
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Jaminan: {formatJaminan(t.jaminan_sewa)}
                           </p>
                         </div>
                         <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
                           <p className="font-semibold mb-2">Jadwal</p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Ambil (rencana):{" "}
                             {formatTanggal(t.waktu_ambil_rencana)}
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Kembali (rencana):{" "}
                             {formatTanggal(t.waktu_kembali_rencana)}
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Ambil (aktual):{" "}
                             {formatTanggal(t.waktu_ambil_aktual)}
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Kembali (aktual):{" "}
                             {formatTanggal(t.waktu_kembali_aktual)}
                           </p>
-                          <p className="text-13 text-[var(--text-primary)] mb-0">
+                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
                             Durasi: {t.durasi_teks || "-"}
                           </p>
                         </div>
@@ -1896,10 +1868,7 @@ export default function StatusPage() {
                                 <td className="px-4 py-3 align-middle text-[var(--text-primary)]">
                                   {i.ref?.jenis === "satuan" ? (
                                     <span
-                                      className="text-xs"
-                                      style={{
-                                        fontFamily: "ui-monospace, monospace",
-                                      }}
+                                      className="text-xs font-mono"
                                     >
                                       {i.sn}
                                     </span>
@@ -1910,13 +1879,7 @@ export default function StatusPage() {
                                           <span className="font-semibold">
                                             {a.nama}:
                                           </span>{" "}
-                                          <span
-                                            className="text-xs"
-                                            style={{
-                                              fontFamily:
-                                                "ui-monospace, monospace",
-                                            }}
-                                          >
+                                          <span className="text-xs font-mono">
                                             {a.sns.join(", ")}
                                           </span>
                                         </div>
@@ -1931,21 +1894,18 @@ export default function StatusPage() {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 mt-3 gap-3 bg-[var(--bg-subtle)] rounded-lg p-3">
                         <p
-                          className="text-13 text-[var(--text-primary)] mb-0"
-                          style={{ wordBreak: "break-word" }}
+                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
                         >
                           Biaya Dasar:{" "}
                           <strong>{formatRupiah(t.biaya || 0)}</strong>
                         </p>
                         <p
-                          className="text-13 text-[var(--text-primary)] mb-0"
-                          style={{ wordBreak: "break-word" }}
+                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
                         >
                           Denda: <strong>{formatRupiah(t.denda || 0)}</strong>
                         </p>
                         <p
-                          className="text-13 font-bold mb-0"
-                          style={{ wordBreak: "break-word" }}
+                          className="text-[13px] font-bold mb-0 break-words"
                         >
                           Total: {formatRupiah(t.total_akhir || 0)}
                         </p>
@@ -1969,21 +1929,18 @@ export default function StatusPage() {
                               </span>
                             </div>
                             <div
-                              className="flex-wrap gap-2 text-13 mb-2"
-                              style={{ minWidth: 0 }}
+                              className="flex-wrap gap-2 text-[13px] mb-2 min-w-0"
                             >
                               <p
-                                className="text-[var(--text-primary)] mb-0"
-                                style={{ wordBreak: "break-word" }}
+                                className="text-[var(--text-primary)] mb-0 break-words"
                               >
                                 Dibayar:{" "}
-                                <strong style={{ color: "var(--brand-success)" }}>
+                                <strong className="text-[var(--brand-success)]">
                                   {formatRupiah(pay.dibayar)}
                                 </strong>
                               </p>
                               <p
-                                className="text-[var(--text-primary)] mb-0"
-                                style={{ wordBreak: "break-word" }}
+                                className="text-[var(--text-primary)] mb-0 break-words"
                               >
                                 Sisa:{" "}
                                 <strong className="text-red-600">
@@ -1992,11 +1949,10 @@ export default function StatusPage() {
                               </p>
                               {pay.kembalian > 0 && (
                                 <p
-                                  className="text-[var(--text-secondary)] mb-0"
-                                  style={{ wordBreak: "break-word" }}
+                                  className="text-[var(--text-secondary)] mb-0 break-words"
                                 >
                                   Kembalian:{" "}
-                                  <strong style={{ color: "var(--brand-success)" }}>
+                                  <strong className="text-[var(--brand-success)]">
                                     {formatRupiah(pay.kembalian)}
                                   </strong>
                                 </p>
@@ -2006,8 +1962,7 @@ export default function StatusPage() {
                               {(t.pembayaran?.riwayatBayar || []).length ===
                                 0 && (
                                 <p
-                                  className="text-xs text-[var(--text-secondary)] mb-0"
-                                  style={{ fontStyle: "italic" }}
+                                  className="text-xs text-[var(--text-secondary)] mb-0 italic"
                                 >
                                   Belum ada pembayaran dicatat.
                                 </p>
@@ -2018,13 +1973,12 @@ export default function StatusPage() {
                                     key={bi}
                                     className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
                                   >
-                                    <span style={{ wordBreak: "break-word" }}>
+                                    <span className="break-words">
                                       <strong>{formatRupiah(b.jumlah)}</strong>{" "}
                                       • {b.metode}
                                     </span>
                                     <span
-                                      className="text-[var(--text-secondary)]"
-                                      style={{ wordBreak: "break-word" }}
+                                      className="text-[var(--text-secondary)] break-words"
                                     >
                                       {formatTanggal(b.tgl)}
                                       {b.catatan ? ` — ${b.catatan}` : ""}
@@ -2036,13 +1990,7 @@ export default function StatusPage() {
                                           type="button"
                                           onClick={() => bukaEditBayar(bi)}
                                           aria-label={`Edit pembayaran ${formatRupiah(b.jumlah)}`}
-                                          style={{
-                                            border: 0,
-                                            background: "transparent",
-                                            cursor: "pointer",
-                                            fontSize: 11,
-                                            color: "var(--brand-link)",
-                                          }}
+                                          className="status-link-btn"
                                         >
                                           Edit
                                         </button>
@@ -2050,13 +1998,7 @@ export default function StatusPage() {
                                           type="button"
                                           onClick={() => hapusBayar(bi)}
                                           aria-label={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
-                                          style={{
-                                            border: 0,
-                                            background: "transparent",
-                                            cursor: "pointer",
-                                            fontSize: 11,
-                                            color: "var(--brand-danger)",
-                                          }}
+                                          className="status-link-btn status-link-btn--danger"
                                         >
                                           Hapus
                                         </button>
@@ -2073,8 +2015,7 @@ export default function StatusPage() {
                         <p className="font-semibold mb-2">Riwayat Pelayan</p>
                         {(t.riwayatDilayani || []).length === 0 && (
                           <p
-                            className="text-xs text-[var(--text-secondary)] mb-0"
-                            style={{ fontStyle: "italic" }}
+                            className="text-xs text-[var(--text-secondary)] mb-0 italic"
                           >
                             Belum ada riwayat.
                           </p>
@@ -2085,13 +2026,12 @@ export default function StatusPage() {
                               key={ri}
                               className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
                             >
-                              <span style={{ wordBreak: "break-word" }}>
+                              <span className="break-words">
                                 <strong>{LABEL_AKSI[r.aksi] || r.aksi}</strong>{" "}
                                 • {r.nama}
                               </span>
                               <span
-                                className="text-[var(--text-secondary)]"
-                                style={{ wordBreak: "break-word" }}
+                                className="text-[var(--text-secondary)] break-words"
                               >
                                 {formatTanggal(r.tgl)}
                               </span>
@@ -2132,7 +2072,7 @@ export default function StatusPage() {
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border bg-surface-card p-6 shadow-xl"
+                  className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xl"
                 >
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold">Catat Pembayaran</h3>
@@ -2145,58 +2085,45 @@ export default function StatusPage() {
                     </button>
                   </div>
                   <div className="p-6">
-                    <p className="text-13 text-[var(--text-secondary)] mb-3">
+                    <p className="text-[13px] text-[var(--text-secondary)] mb-3">
                       Invoice:{" "}
-                      <strong style={{ fontFamily: "ui-monospace, monospace" }}>
+                      <strong className="font-mono">
                         {bayarTrx.no_invoice}
                       </strong>{" "}
                       — {bayarTrx.penyewa}
                     </p>
                     <div
-                      className="mb-4"
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                        gap: 8,
-                        background: "#f8fafc",
-                        borderRadius: "0.375rem",
-                        padding: "0.75rem",
-                        textAlign: "center",
-                      }}
+                      className="mb-4 grid grid-cols-3 gap-2 rounded-md bg-[var(--bg-inset)] p-3 text-center"
                     >
                       <div>
                         <p
-                          className="text-[var(--text-secondary)] mb-0"
-                          style={{ fontSize: 10 }}
+                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
                         >
                           Tagihan
                         </p>
-                        <p className="text-13 font-bold mb-0">
+                        <p className="text-[13px] font-bold mb-0">
                           {formatRupiah(pay.total)}
                         </p>
                       </div>
                       <div>
                         <p
-                          className="text-[var(--text-secondary)] mb-0"
-                          style={{ fontSize: 10 }}
+                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
                         >
                           Dibayar
                         </p>
                         <p
-                          className="text-13 font-bold mb-0"
-                          style={{ color: "var(--brand-success)" }}
+                          className="text-[13px] font-bold mb-0 text-[var(--brand-success)]"
                         >
                           {formatRupiah(pay.dibayar)}
                         </p>
                       </div>
                       <div>
                         <p
-                          className="text-[var(--text-secondary)] mb-0"
-                          style={{ fontSize: 10 }}
+                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
                         >
                           Sisa
                         </p>
-                        <p className="text-13 font-bold text-red-600 mb-0">
+                        <p className="text-[13px] font-bold text-red-600 mb-0">
                           {formatRupiah(pay.sisa)}
                         </p>
                       </div>
@@ -2214,11 +2141,10 @@ export default function StatusPage() {
                       }
                       autoFocus
                       placeholder="0"
-                      className="w-full rounded border border-border bg-surface-card px-3 py-2 text-lg font-bold mt-2"
+                      className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-lg font-bold mt-2"
                     />
                     <div
-                      className="grid grid-cols-1 sm:grid-cols-2 mt-3"
-                      style={{ gap: "0.75rem" }}
+                      className="grid grid-cols-1 sm:grid-cols-2 mt-3 gap-3"
                     >
                       <div>
                         <label className="block text-sm font-medium">
@@ -2227,7 +2153,7 @@ export default function StatusPage() {
                         <select
                           value={bayarMetode}
                           onChange={(e) => setBayarMetode(e.target.value)}
-                          className="w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60 mt-2"
+                          className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60 mt-2"
                         >
                           <option>Tunai</option>
                           <option>Transfer</option>
@@ -2242,22 +2168,16 @@ export default function StatusPage() {
                           value={bayarCatatan}
                           onChange={(e) => setBayarCatatan(e.target.value)}
                           placeholder="opsional"
-                          className="w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60 mt-2"
+                          className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60 mt-2"
                         />
                       </div>
                     </div>
                     {over && (
                       <div
-                        className="text-13 mt-3"
-                        style={{
-                          background: "#ecfdf5",
-                          borderRadius: "0.375rem",
-                          padding: "0.75rem",
-                        }}
+                        className="text-[13px] mt-3 rounded-md bg-[var(--color-success-soft)] p-3"
                       >
                         <p
-                          className="font-bold mb-0"
-                          style={{ color: "var(--brand-success)" }}
+                          className="font-bold mb-0 text-[var(--brand-success)]"
                         >
                           Kelebihan bayar:{" "}
                           {formatRupiah(
@@ -2265,8 +2185,7 @@ export default function StatusPage() {
                           )}
                         </p>
                         <p
-                          className="text-xs mb-0"
-                          style={{ color: "var(--brand-success)" }}
+                          className="text-xs mb-0 text-[var(--brand-success)]"
                         >
                           Kembalian diberikan ke penyewa.
                         </p>
@@ -2287,7 +2206,7 @@ export default function StatusPage() {
                     <div className="flex items-center gap-2 mt-4">
                       <button
                         onClick={() => setBayarTrx(null)}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary flex-1 min-w-0 text-13"
+                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] flex-1 min-w-0 text-[13px]"
                       >
                         Batal
                       </button>
@@ -2577,7 +2496,7 @@ export default function StatusPage() {
                   }}
                   rows={2}
                   placeholder="Tulis catatan untuk CS lain…"
-                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[#7181E0]/40"
+                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)]/40"
                 />
                 <button
                   type="submit"
@@ -2608,7 +2527,7 @@ export default function StatusPage() {
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-border bg-surface-card p-6 shadow-xl"
+                  className="relative flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xl"
                 >
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold">Edit Pembayaran</h3>
@@ -2621,9 +2540,9 @@ export default function StatusPage() {
                     </button>
                   </div>
                   <div className="p-6">
-                    <p className="text-13 text-[var(--text-secondary)] mb-3">
+                    <p className="text-[13px] text-[var(--text-secondary)] mb-3">
                       Invoice:{" "}
-                      <strong style={{ fontFamily: "ui-monospace, monospace" }}>
+                      <strong className="font-mono">
                         {detailTrx.no_invoice}
                       </strong>{" "}
                       — {detailTrx.penyewa} • dicatat {formatTanggal(entri.tgl)}
@@ -2637,7 +2556,7 @@ export default function StatusPage() {
                       onChange={(e) =>
                         setEditBayarJumlah(e.target.value.replace(/\D/g, ""))
                       }
-                      className="w-full rounded border border-border bg-surface-card px-3 py-2 text-lg font-bold"
+                      className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-lg font-bold"
                       autoFocus
                     />
                     <label className="block text-sm font-medium mt-3">
@@ -2646,7 +2565,7 @@ export default function StatusPage() {
                     <select
                       value={editBayarMetode}
                       onChange={(e) => setEditBayarMetode(e.target.value)}
-                      className="w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60"
+                      className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
                     >
                       <option>Tunai</option>
                       <option>Transfer</option>
@@ -2659,7 +2578,7 @@ export default function StatusPage() {
                       value={editBayarCatatan}
                       onChange={(e) => setEditBayarCatatan(e.target.value)}
                       placeholder="opsional"
-                      className="w-full rounded-[0.375rem] border-2 border-border bg-surface-card px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-light disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60"
+                      className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
                     />
                     <label className="block text-sm font-medium mt-3 mb-2">
                       Bukti Bayar
@@ -2697,13 +2616,13 @@ export default function StatusPage() {
                     <div className="flex items-center gap-2 mt-4">
                       <button
                         onClick={() => setEditBayarIdx(null)}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary flex-1 min-w-0 text-13"
+                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] flex-1 min-w-0 text-[13px]"
                       >
                         Batal
                       </button>
                       <button
                         onClick={simpanEditBayar}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[var(--brand-action)] text-white shadow-sm hover:bg-[var(--brand-action-hover)] flex-1 min-w-0 text-13"
+                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-[var(--brand-action)] text-white shadow-sm hover:bg-[var(--brand-action-hover)] flex-1 min-w-0 text-[13px]"
                       >
                         Simpan
                       </button>

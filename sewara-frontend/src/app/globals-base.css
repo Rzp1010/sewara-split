@@ -581,10 +581,18 @@
   /* Brand accents (dipakai halaman Status Sewa) */
   --brand-action: #7181e0;
   --brand-action-hover: #5d6fcc;
+  --brand-action-soft: #eef2ff;
   --brand-link: #5a6cd6;
   --brand-success: #579171;
   --brand-success-hover: #447057;
   --brand-danger: #f04438;
+  /* Warna header kolom Status Sewa */
+  --status-booking: #f59e0b;
+  --status-disewa: #3b82f6;
+  --status-mendekati: #eab308;
+  --status-telat: #f04438;
+  --status-belum-selesai: #6366f1;
+  --status-selesai: #579171;
 }
 
 .dark {
@@ -621,6 +629,7 @@
   --color-purple-text: #c4b5fd;
   --brand-action: #8b9af0;
   --brand-action-hover: #7181e0;
+  --brand-action-soft: rgba(139, 154, 240, 0.18);
   --brand-link: #93a0ea;
   --brand-success: #579171;
   --brand-success-hover: #447057;
@@ -805,6 +814,18 @@ textarea:disabled {
 }
 .status-kanban-col--scroll { min-width: 320px; width: 320px; flex-shrink: 0; }
 .status-kanban-col--stack { width: 100%; flex: none; }
+.status-kanban-card {
+  cursor: grab;
+  border-left: 3px solid var(--aksen, transparent);
+}
+.status-link-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--brand-link);
+}
+.status-link-btn--danger { color: var(--brand-danger); }
 .status-kanban-col__head {
   border-radius: 0.375rem;
   padding: 8px 16px;
