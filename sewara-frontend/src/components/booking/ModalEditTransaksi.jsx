@@ -152,12 +152,13 @@ export default function ModalEditTransaksi({
     printilan: editPrintilanTerpilih,
     printilanCustom: editPrintilanCustom,
     diskon: {
+      memberDiskonId,
       kodePromoEdit,
       diskonCustomInput,
       diskonCustomTipe,
-      diaktifkan: diskonTersimpanAda || Boolean(memberDiskonId || kodePromoEdit || (diskonCustomDirty && Number(diskonCustomInput))),
+      diaktifkan: diskonTersimpanAda,
     },
-  }) !== snapshotAwal, [editForm, editItems, editPrintilanTerpilih, editPrintilanCustom, memberDiskonId, kodePromoEdit, diskonCustomInput, diskonCustomTipe, diskonCustomDirty, diskonTersimpanAda, snapshotAwal]);
+  }) !== snapshotAwal, [editForm, editItems, editPrintilanTerpilih, editPrintilanCustom, memberDiskonId, kodePromoEdit, diskonCustomInput, diskonCustomTipe, diskonTersimpanAda, snapshotAwal]);
   const adaPembayaran =
     Number(trx.total_akhir || 0) <= 0 && Number(trx.diskon?.totalDiskon || 0) > 0 ||
     (trx.pembayaran?.riwayatBayar || []).some((bayar) => Number(bayar.jumlah) > 0);
