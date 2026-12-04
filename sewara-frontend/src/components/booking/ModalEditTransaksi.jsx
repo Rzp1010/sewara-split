@@ -128,8 +128,8 @@ export default function ModalEditTransaksi({
     hp_penyewa: hpNormal(trx.hp_penyewa || ""),
     alamat_penyewa: trx.alamat_penyewa || "",
     jaminan_sewa: parseJaminan(trx.jaminan_sewa).slice().sort(),
-    waktu_ambil_rencana: trx.waktu_ambil_rencana || "",
-    waktu_kembali_rencana: trx.waktu_kembali_rencana || "",
+    waktu_ambil_rencana: trx.waktu_ambil_rencana ? new Date(trx.waktu_ambil_rencana).toISOString() : "",
+    waktu_kembali_rencana: trx.waktu_kembali_rencana ? new Date(trx.waktu_kembali_rencana).toISOString() : "",
     items: trx.items || [],
     printilan: trx.printilan?.terpilih || [],
     printilanCustom: trx.printilan?.custom || "",
@@ -659,6 +659,10 @@ export default function ModalEditTransaksi({
       const kembaliLama = t.waktu_kembali_rencana ? new Date(t.waktu_kembali_rencana).toLocaleString("id-ID") : "-";
       const ambilBaru = editForm.waktu_ambil_rencana?.toLocaleString("id-ID") || "-";
       const kembaliBaru = editForm.waktu_kembali_rencana?.toLocaleString("id-ID") || "-";
+      const ambilLamaISO = t.waktu_ambil_rencana ? new Date(t.waktu_ambil_rencana).toISOString() : "";
+      const kembaliLamaISO = t.waktu_kembali_rencana ? new Date(t.waktu_kembali_rencana).toISOString() : "";
+      const ambilBerubah = (ambil || "") !== ambilLamaISO;
+      const kembaliBerubah = (kembali || "") !== kembaliLamaISO;
       const itemBerubah = JSON.stringify(editItemsBaru) !== JSON.stringify(t.items || []);
       const aksesorisBerubah = JSON.stringify(editPrintilanTerpilih) !== JSON.stringify(t.printilan?.terpilih || []) || editPrintilanCustom !== (t.printilan?.custom || "");
       const diskonCustomBerubah = Number(dEdit.diskonCustom) !== Number(t.diskon?.diskonCustom || 0);
@@ -693,7 +697,7 @@ export default function ModalEditTransaksi({
         if (barisPenyewa.length) perubahan.push({ grup: "Penyewa", baris: barisPenyewa });
       }
       if (jaminanBerubah) perubahan.push({ grup: "Penyewa", baris: [["Jaminan", parseJaminan(t.jaminan_sewa).join(", ") || "-", (editForm.jaminan_sewa || []).join(", ") || "-"]] });
-      if (ambil !== (t.waktu_ambil_rencana || "") || kembali !== (t.waktu_kembali_rencana || "")) perubahan.push({ grup: "Jadwal", baris: [...(ambil !== (t.waktu_ambil_rencana || "") ? [["Waktu ambil", ambilLama, ambilBaru]] : []), ...(kembali !== (t.waktu_kembali_rencana || "") ? [["Waktu kembali", kembaliLama, kembaliBaru]] : [])] });
+      if (ambilBerubah || kembaliBerubah) perubahan.push({ grup: "Jadwal", baris: [...(ambilBerubah ? [["Waktu ambil", ambilLama, ambilBaru]] : []), ...(kembaliBerubah ? [["Waktu kembali", kembaliLama, kembaliBaru]] : [])] });
       if (itemBerubah) perubahan.push({ grup: "Barang", baris: [["Barang / jumlah", `${(t.items || []).length} item`, `${editItemsBaru.length} item`]] });
       if (aksesorisBerubah) perubahan.push({ grup: "Barang", baris: [["Aksesoris", (t.printilan?.terpilih || []).join(", ") || "-", editPrintilanTerpilih.join(", ") || "-"]] });
       if (diskonCustomBerubah) perubahan.push({ grup: "Pembayaran", baris: [["Diskon custom", formatRupiah(Number(t.diskon?.diskonCustom) || 0), formatRupiah(dEdit.diskonCustom)]] });
