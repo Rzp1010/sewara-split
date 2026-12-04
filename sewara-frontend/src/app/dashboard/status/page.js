@@ -87,7 +87,7 @@ const STATUS_CONFIG = {
     headerText: "#fff",
   },
   Telat: {
-    badge: "bg-[#F04438] text-white",
+    badge: "bg-[var(--brand-danger)] text-white",
     column: "bg-[var(--color-danger-soft,#fef2f2)]",
     border: "border-[var(--color-danger-soft,#fef2f2)]",
     text: "text-[var(--color-danger-text,#dc2626)]",
@@ -103,7 +103,7 @@ const STATUS_CONFIG = {
     headerText: "#fff",
   },
   Selesai: {
-    badge: "bg-[#579171] text-white",
+    badge: "bg-[var(--brand-success)] text-white",
     column: "bg-[var(--color-success-soft,#ecfdf5)]",
     border: "border-[var(--color-success-soft,#ecfdf5)]",
     text: "text-[var(--color-success-text,#047857)]",
@@ -235,8 +235,8 @@ const KartuTrx = memo(function KartuTrx({
           )}
         </button>
         <div className="flex items-center gap-1.5">
-          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="h-7 rounded-md border-0 bg-[#7181E0] hover:bg-[#5d6fcc] px-2.5 text-[11px] font-semibold text-white">Serahkan</button>}
-          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="h-7 rounded-md border-0 bg-[#579171] hover:bg-[#447057] px-2.5 text-[11px] font-semibold text-white">Terima</button>}
+          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="h-7 rounded-md border-0 bg-[var(--brand-action)] hover:bg-[var(--brand-action-hover)] px-2.5 text-[11px] font-semibold text-white">Serahkan</button>}
+          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="h-7 rounded-md border-0 bg-[var(--brand-success)] hover:bg-[var(--brand-success-hover)] px-2.5 text-[11px] font-semibold text-white">Terima</button>}
         <details className="relative" data-menu>
           <summary aria-label="Buka menu transaksi" className="flex h-[26px] w-[26px] cursor-pointer list-none items-center justify-center rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">⋯</summary>
           <div className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
@@ -1677,35 +1677,10 @@ export default function StatusPage() {
         <div className="status-kanban-shell">
           <div
             ref={boardRef}
-            className="flex items-center gap-2 status-kanban-board"
-            style={{
-              alignItems: "stretch",
-              width: "100%",
-              minWidth: 0,
-              overflowX: boardMode === "scroll" ? "auto" : "hidden",
-              overflowY: "hidden",
-              overscrollBehaviorX: "contain",
-              overscrollBehaviorY: "auto",
-              touchAction: "pan-x pan-y",
-              paddingBottom: "2rem",
-            }}
+            className={`status-kanban-board ${boardMode === "scroll" ? "status-kanban-board--scroll" : "status-kanban-board--stack"}`}
           >
             <div
-              style={
-                boardMode === "scroll"
-                  ? {
-                      display: "flex",
-                      minWidth: "max-content",
-                      gap: "1rem",
-                      paddingBottom: "1rem",
-                    }
-                  : {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "1.5rem",
-                      width: "100%",
-                    }
-              }
+              className={`status-kanban-track ${boardMode === "scroll" ? "status-kanban-track--scroll" : "status-kanban-track--stack"}`}
             >
               {columns.map((col) => (
                 <div
@@ -1713,47 +1688,18 @@ export default function StatusPage() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={(e) => handleDrop(e, col.status)}
-                  className=""
-                  style={{
-                    background: "var(--bg-body)",
-                    borderColor: "var(--border-color)",
-                    borderWidth: 2,
-                    borderStyle: "dashed",
-                    borderRadius: "0.75rem",
-                    padding: "1rem",
-                    minHeight: 300,
-                    transition: "box-shadow 100ms ease-in-out",
-                    ...(boardMode === "scroll"
-                      ? { minWidth: 320, width: 320, flexShrink: 0 }
-                      : { width: "100%", flex: "none" }),
-                  }}
+                  className={`status-kanban-col ${boardMode === "scroll" ? "status-kanban-col--scroll" : "status-kanban-col--stack"}`}
                 >
                   <div
-                    href="#"
                     onClick={(e) => {
                       e.preventDefault();
                     }}
-                    className="text-13 font-bold"
+                    className="status-kanban-col__head text-13 font-bold"
                     onMouseDown={(e) => e.preventDefault()}
-                    style={{
-                      background: col.headerBg,
-                      borderRadius: "0.375rem",
-                      padding: "8px 16px",
-                      color: col.headerText || "#fff",
-                      boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-                      marginBottom: "1rem",
-                    }}
+                    style={{ background: col.headerBg, color: col.headerText || "#fff" }}
                   >
                     {col.label}
-                    <span
-                      style={{
-                        marginLeft: 8,
-                        borderRadius: "9999px",
-                        background: "rgba(255, 255, 255, 0.3)",
-                        padding: "2px 8px",
-                        fontSize: 12,
-                      }}
-                    >
+                    <span className="status-kanban-col__count">
                       {col.count}
                     </span>
                   </div>
@@ -1770,10 +1716,7 @@ export default function StatusPage() {
                       );
                       if (daftar.length === 0)
                         return (
-                          <p
-                            className="text-center text-xs text-[var(--text-secondary)]"
-                            style={{ padding: "32px 0", fontStyle: "italic" }}
-                          >
+                          <p className="status-kanban-col__empty text-center text-xs text-[var(--text-secondary)]">
                             Tidak ada transaksi
                           </p>
                         );
@@ -1817,12 +1760,7 @@ export default function StatusPage() {
               aria-label="Geser kanban ke kiri"
               title="Geser kanban ke kiri"
               disabled={boardScrollState.left}
-              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary status-kanban-nav status-kanban-nav-left"
-              style={{
-                left: submenuOpen
-                  ? "calc(16rem + 16rem + 8px)"
-                  : "calc(16rem + 8px)",
-              }}
+              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-surface-secondary status-kanban-nav status-kanban-nav-left${submenuOpen ? " status-kanban-nav-left--shift" : ""}`}
             >
               <span aria-hidden="true">‹</span>
             </button>
@@ -1848,7 +1786,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setDetailTrx(null)}
-                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
+                className={`${BTN_PORTAL} ui-modal-overlay`}
               >
                 <div
                   className="flex items-center justify-center"
@@ -2016,10 +1954,10 @@ export default function StatusPage() {
                         const pay = hitungPembayaran(t);
                         const cls =
                           pay.status === "Lunas"
-                            ? "bg-[#579171] text-white"
+                            ? "bg-[var(--brand-success)] text-white"
                             : pay.status === "DP"
                               ? "bg-blue-100 text-blue-800"
-                              : "bg-[#F04438] text-white";
+                              : "bg-[var(--brand-danger)] text-white";
                         return (
                           <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3">
                             <div className="flex items-center justify-between mb-2">
@@ -2039,7 +1977,7 @@ export default function StatusPage() {
                                 style={{ wordBreak: "break-word" }}
                               >
                                 Dibayar:{" "}
-                                <strong style={{ color: "#579171" }}>
+                                <strong style={{ color: "var(--brand-success)" }}>
                                   {formatRupiah(pay.dibayar)}
                                 </strong>
                               </p>
@@ -2058,7 +1996,7 @@ export default function StatusPage() {
                                   style={{ wordBreak: "break-word" }}
                                 >
                                   Kembalian:{" "}
-                                  <strong style={{ color: "#579171" }}>
+                                  <strong style={{ color: "var(--brand-success)" }}>
                                     {formatRupiah(pay.kembalian)}
                                   </strong>
                                 </p>
@@ -2103,7 +2041,7 @@ export default function StatusPage() {
                                             background: "transparent",
                                             cursor: "pointer",
                                             fontSize: 11,
-                                            color: "#5A6CD6",
+                                            color: "var(--brand-link)",
                                           }}
                                         >
                                           Edit
@@ -2117,7 +2055,7 @@ export default function StatusPage() {
                                             background: "transparent",
                                             cursor: "pointer",
                                             fontSize: 11,
-                                            color: "#F04438",
+                                            color: "var(--brand-danger)",
                                           }}
                                         >
                                           Hapus
@@ -2190,7 +2128,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setBayarTrx(null)}
-                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
+                className={`${BTN_PORTAL} ui-modal-overlay`}
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
@@ -2246,7 +2184,7 @@ export default function StatusPage() {
                         </p>
                         <p
                           className="text-13 font-bold mb-0"
-                          style={{ color: "#579171" }}
+                          style={{ color: "var(--brand-success)" }}
                         >
                           {formatRupiah(pay.dibayar)}
                         </p>
@@ -2319,7 +2257,7 @@ export default function StatusPage() {
                       >
                         <p
                           className="font-bold mb-0"
-                          style={{ color: "#579171" }}
+                          style={{ color: "var(--brand-success)" }}
                         >
                           Kelebihan bayar:{" "}
                           {formatRupiah(
@@ -2328,7 +2266,7 @@ export default function StatusPage() {
                         </p>
                         <p
                           className="text-xs mb-0"
-                          style={{ color: "#579171" }}
+                          style={{ color: "var(--brand-success)" }}
                         >
                           Kembalian diberikan ke penyewa.
                         </p>
@@ -2355,7 +2293,7 @@ export default function StatusPage() {
                       </button>
                       <button
                         onClick={catatBayar}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[#579171] text-white shadow-sm hover:bg-[#447057] flex-1 min-w-0 text-13"
+                        className="ui-button ui-button--success flex-1 min-w-0"
                       >
                         Simpan Bayar
                       </button>
@@ -2388,7 +2326,7 @@ export default function StatusPage() {
         kondisiModal &&
         createPortal(
           <div
-            className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
+            className={`${BTN_PORTAL} ui-modal-overlay`}
           >
             <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-[var(--bg-surface)] shadow-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] p-6">
@@ -2532,7 +2470,7 @@ export default function StatusPage() {
                 <button
                   type="button"
                   onClick={submitKondisiModal}
-                  className="flex-1 rounded-lg border-0 bg-[#579171] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#447057]"
+                  className="ui-button ui-button--success flex-1"
                 >
                   Lanjut Simpan
                 </button>
@@ -2644,7 +2582,7 @@ export default function StatusPage() {
                 <button
                   type="submit"
                   disabled={chatBusy || !chatIsi.trim()}
-                  className="h-9 shrink-0 rounded-lg border-0 bg-[#7181E0] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#5d6fcc] disabled:opacity-50"
+                  className="h-9 shrink-0 rounded-lg border-0 bg-[var(--brand-action)] px-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-action-hover)] disabled:opacity-50"
                 >
                   {chatBusy ? "…" : "Kirim"}
                 </button>
@@ -2666,7 +2604,7 @@ export default function StatusPage() {
             return (
               <div
                 onClick={() => setEditBayarIdx(null)}
-                className={`${BTN_PORTAL} fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
+                className={`${BTN_PORTAL} ui-modal-overlay`}
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
@@ -2732,7 +2670,7 @@ export default function StatusPage() {
                         <button
                           type="button"
                           onClick={() => setEditBayarHapusBukti(false)}
-                          className="border-0 bg-transparent text-xs font-semibold text-[#5A6CD6]"
+                          className="border-0 bg-transparent text-xs font-semibold text-[var(--brand-link)]"
                         >
                           Batal hapus
                         </button>
@@ -2765,7 +2703,7 @@ export default function StatusPage() {
                       </button>
                       <button
                         onClick={simpanEditBayar}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[#7181E0] text-white shadow-sm hover:bg-[#5d6fcc] flex-1 min-w-0 text-13"
+                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-[var(--brand-action)] text-white shadow-sm hover:bg-[var(--brand-action-hover)] flex-1 min-w-0 text-13"
                       >
                         Simpan
                       </button>
