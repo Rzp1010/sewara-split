@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, memo, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, updateInventory, getTransactions, getTransactionsSelesai, getTransactionsBelumSelesai, getTransactionById, getTransactionItemsBulk, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar, urlBuktiBayar, getChatMessages, kirimChat, getChatUnread, tandaiChatDibaca } from "@/lib/db";
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
+import { getSetting, getInventory, updateInventory, getTransactions, getTransactionsSelesai, getTransactionsBelumSelesai, getTransactionById, getTransactionItemsBulk, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar, getChatMessages, kirimChat, getChatUnread, tandaiChatDibaca } from "@/lib/db";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {
-  formatAngkaInput,
   formatRupiah,
   formatTanggal,
   hitungDurasi,
@@ -17,14 +16,11 @@ import {
   hitungPembayaran,
   kondisiUnit,
   catatanUnit,
-  opsiKondisi,
   snsDirujukLainnya,
   snsBebasPerPeriode,
-  formatJaminan,
 } from "@/lib/utils";
 import { pisahSN, snsKeluarSekarang } from "@/lib/booking/helpers";
 import { useNotify } from "@/components/NotificationProvider";
-import BuktiDropzone from "@/components/BuktiDropzone";
 import { useTransactionsAktif } from "@/hooks/useTransactions";
 import { getFITUR } from "@/lib/features";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
@@ -40,193 +36,26 @@ import PilihSN from "@/components/PilihSN";
 const InvoiceView = dynamic(() => import("@/components/InvoiceView"), {
   ssr: false,
 });
+const ModalDetailTransaksi = dynamic(
+  () => import("@/components/status/ModalDetailTransaksi"),
+  { ssr: false },
+);
+const ModalBayarTransaksi = dynamic(
+  () => import("@/components/status/ModalBayarTransaksi"),
+  { ssr: false },
+);
+const ModalKondisiBarang = dynamic(
+  () => import("@/components/status/ModalKondisiBarang"),
+  { ssr: false },
+);
+const ModalEditBayar = dynamic(
+  () => import("@/components/status/ModalEditBayar"),
+  { ssr: false },
+);
 
-// Inisial avatar dari S/N: potongan paling kiri (max 4 char), fallback karakter pertama.
-function inisialSN(sn) {
-  const s = String(sn || "");
-  return (s.split("-")[0] || s).slice(0, 4) || "?";
-}
-
-// Hitung jumlah kondisi live dari daftar entries.
-function ringkasKondisi(list) {
-  const r = { baik: 0, bermasalah: 0, maintenance: 0 };
-  for (const d of list) {
-    const k = d?.kondisi || "baik";
-    if (r[k] !== undefined) r[k]++;
-    else r.baik++;
-  }
-  return r;
-}
-
-// Emoji per value; label teks tetap dari opsiKondisi().
-const labelKondisi = (o) => o.label;
-
-const STATUS_CONFIG = {
-  Booking: {
-    badge: "bg-amber-500 text-white",
-    headerBg: "var(--status-booking)",
-  },
-  Disewa: {
-    badge: "bg-blue-500 text-white",
-    headerBg: "var(--status-disewa)",
-  },
-  Mendekati: {
-    badge: "bg-yellow-500 text-white",
-    headerBg: "var(--status-mendekati)",
-  },
-  Telat: {
-    badge: "bg-[var(--brand-danger)] text-white",
-    headerBg: "var(--status-telat)",
-  },
-  "Belum Selesai": {
-    badge: "bg-indigo-500 text-white",
-    headerBg: "var(--status-belum-selesai)",
-  },
-  Selesai: {
-    badge: "bg-[var(--brand-success)] text-white",
-    headerBg: "var(--status-selesai)",
-  },
-};
-const BTN_PRIMARY = "ui-button ui-button--primary";
-const BTN_GHOST = "ui-button ui-button--ghost";
-const BTN_PORTAL = "ui-v2";
-
-const fmtYMD = (d) =>
-  d
-    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-    : "";
-
-function buatLog(aktivitas, detail, catatan, waktu, pelayan, trxInfo) {
-  return {
-    id: Date.now(),
-    waktu,
-    aktivitas,
-    detail,
-    catatan,
-    pelayan,
-    trx_info: trxInfo,
-  };
-}
-
-function formatJam(iso) {
-  if (!iso) return "-";
-  return new Date(iso).toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function statusBadge(status) {
-  return STATUS_CONFIG[status]?.badge || "bg-[var(--bg-subtle)] text-[var(--text-primary)]";
-}
-
-const LABEL_AKSI = {
-  booking: "Booking dibuat",
-  edit: "Jadwal diubah",
-  serahkan: "Barang diserahkan",
-  terima: "Barang dikembalikan",
-  bayar: "Pembayaran dicatat",
-  edit_bayar: "Pembayaran diubah",
-  hapus_bayar: "Pembayaran dihapus",
-  batalkan: "Booking dibatalkan",
-  perpanjang: "Sewa diperpanjang",
-};
-
-const KartuTrx = memo(function KartuTrx({
-  t,
-  aksen,
-  kolom,
-  chatBelumDibaca = 0,
-  onAmbil,
-  onKembali,
-  onBayar,
-  onPerpanjang,
-  onDetail,
-  onEdit,
-  onInvoice,
-  onChat,
-  onDragStart,
-  onDragEnd,
-}) {
-  const pay = hitungPembayaran(t);
-  const aktif = t.status === "Booking" || t.status === "Disewa";
-  const tutupMenu = (e, aksi) => {
-    e.currentTarget.closest("details")?.removeAttribute("open");
-    aksi();
-  };
-  const tagWarna = pay.status === "Lunas"
-    ? "bg-[var(--color-success-soft)] text-[var(--color-success-text)]"
-    : pay.status === "DP"
-      ? "bg-[var(--color-info-soft)] text-[var(--color-info-text)]"
-      : "bg-[var(--color-danger-soft)] text-[var(--color-danger-text)]";
-  return (
-    <div
-      draggable={t.status !== "Selesai" && t.status !== "Belum Selesai"}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      className="ui-status-card relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
-      style={{ "--aksen": aksen }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] text-[var(--text-secondary)]">{t.no_invoice}</span>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${tagWarna}`}>{pay.label}</span>
-      </div>
-      <p className="mb-0 truncate text-[13px] font-bold text-[var(--text-primary)]">{t.penyewa}</p>
-      <p className="mb-0 text-[11px] text-[var(--text-secondary)]">Ambil <b className="font-semibold text-[var(--text-primary)]">{formatJam(t.waktu_ambil_rencana)}</b></p>
-      <p className={`mb-0 text-[11px] ${kolom === "Telat" ? "text-[var(--color-danger-text)]" : "text-[var(--text-secondary)]"}`}>Kembali {formatJam(t.waktu_kembali_rencana)} · {t.durasi_teks}</p>
-      <div className="mt-1 flex items-center justify-between gap-1.5">
-        <button
-          type="button"
-          draggable={false}
-          title="Chat internal"
-          aria-label={`Chat internal, ${chatBelumDibaca} pesan belum dibaca`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onChat(t);
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className="ui-status-card__chip"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          {chatBelumDibaca > 0 && (
-            <span className="rounded-full bg-[var(--color-danger-soft)] px-1.5 text-[var(--color-danger-text)]">
-              {chatBelumDibaca}
-            </span>
-          )}
-        </button>
-        <div className="flex items-center gap-1.5">
-          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="ui-status-card__action">Serahkan</button>}
-          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="ui-status-card__action">Terima</button>}
-        <details className="relative" data-menu>
-          <summary className="ui-status-card__menu-btn" aria-label="Buka menu transaksi">⋯</summary>
-          <div className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
-            <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="ui-status-menu__item">Detail</button>
-            <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="ui-status-menu__item">Bayar</button>
-            {t.status === "Disewa" && <button type="button" onClick={(e) => tutupMenu(e, () => onPerpanjang(t.id))} className="ui-status-menu__item">Perpanjang</button>}
-            {aktif && <>
-              <button type="button" onClick={(e) => tutupMenu(e, () => onEdit(t))} className="ui-status-menu__item">Edit booking</button>
-              <button type="button" onClick={(e) => tutupMenu(e, () => onInvoice(t))} className="ui-status-menu__item">Invoice</button>
-            </>}
-          </div>
-        </details>
-        </div>
-      </div>
-    </div>
-  );
-});
+import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "./constants";
+import { fmtYMD, buatLog, formatJam, statusBadge } from "./utils";
+import KartuTrx from "@/components/status/KartuTrx";
 
 export default function StatusPage() {
   const { notify, confirm: konfirm, confirmChoice } = useNotify();
@@ -357,12 +186,6 @@ export default function StatusPage() {
   const [kondisiModal, setKondisiModal] = useState(null);
   const [snModal, setSnModal] = useState(null);
   const [editBayarIdx, setEditBayarIdx] = useState(null);
-  const [editBayarJumlah, setEditBayarJumlah] = useState("");
-  const [editBayarMetode, setEditBayarMetode] = useState("Tunai");
-  const [editBayarCatatan, setEditBayarCatatan] = useState("");
-  const [editBayarBuktiBaru, setEditBayarBuktiBaru] = useState(null);
-  const [editBayarBuktiLama, setEditBayarBuktiLama] = useState(null);
-  const [editBayarHapusBukti, setEditBayarHapusBukti] = useState(false);
   const [boardScrollState, setBoardScrollState] = useState({
     left: true,
     right: false,
@@ -1414,17 +1237,27 @@ export default function StatusPage() {
     if (lengkap) setCetakData(lengkap);
   }, []);
 
+  // Handler stabil untuk <KartuTrx> (memo): delegasi lewat ref supaya
+  // identitas fungsi tidak berubah tiap render (memo tetap efektif).
+  const aksiRef = useRef({});
+  useEffect(() => {
+    aksiRef.current = {
+      prosesAmbil,
+      prosesKembali,
+      prosesPerpanjang,
+      bukaChat,
+    };
+  });
+  const onAmbil = useCallback((id) => aksiRef.current.prosesAmbil(id), []);
+  const onKembali = useCallback((id) => aksiRef.current.prosesKembali(id), []);
+  const onPerpanjang = useCallback(
+    (id) => aksiRef.current.prosesPerpanjang(id),
+    [],
+  );
+  const onChat = useCallback((t) => aksiRef.current.bukaChat(t), []);
+
   const bukaEditBayar = (bi) => {
-    const b = (detailTrx.pembayaran?.riwayatBayar || [])[bi];
-    if (!b) return;
     setEditBayarIdx(bi);
-    setEditBayarJumlah(String(b.jumlah || ""));
-    setEditBayarMetode(b.metode || "Tunai");
-    setEditBayarCatatan(b.catatan || "");
-    setEditBayarBuktiBaru(null);
-    setEditBayarBuktiLama(null);
-    setEditBayarHapusBukti(false);
-    if (b.bukti) setEditBayarBuktiLama(urlBuktiBayar(b.bukti));
   };
 
   async function sinkronSetelahUbahBayar(trx, aksi, detailLog) {
@@ -1475,8 +1308,8 @@ export default function StatusPage() {
     setRefresh((r) => r + 1);
   }
 
-  async function simpanEditBayar() {
-    const jumlah = parseFloat(editBayarJumlah) || 0;
+  async function simpanEditBayar(form) {
+    const jumlah = parseFloat(form.jumlah) || 0;
     if (jumlah <= 0) return notify("Isi jumlah pembayaran!", "error");
     const trx = await getTransactionById(detailTrx.id);
     if (!trx) return;
@@ -1485,18 +1318,18 @@ export default function StatusPage() {
     riwayat[editBayarIdx] = {
       ...riwayat[editBayarIdx],
       jumlah,
-      metode: editBayarMetode,
-      catatan: editBayarCatatan,
+      metode: form.metode,
+      catatan: form.catatan,
     };
-    if (editBayarHapusBukti) delete riwayat[editBayarIdx].bukti;
+    if (form.hapusBukti) delete riwayat[editBayarIdx].bukti;
     trx.pembayaran = { ...(trx.pembayaran || {}), riwayatBayar: riwayat };
     await sinkronSetelahUbahBayar(
       trx,
       "Pembayaran diubah",
-      `${formatRupiah(jumlah)} via ${editBayarMetode}`,
+      `${formatRupiah(jumlah)} via ${form.metode}`,
     );
-    if (editBayarBuktiBaru) {
-      const path = await uploadBuktiBayar(editBayarBuktiBaru, trx.id);
+    if (form.buktiBaru) {
+      const path = await uploadBuktiBayar(form.buktiBaru, trx.id);
       if (!path) {
         notify("Pembayaran tersimpan, tapi foto bukti gagal diupload.", "warning");
       } else {
@@ -1506,11 +1339,6 @@ export default function StatusPage() {
       }
     }
     setEditBayarIdx(null);
-    setEditBayarJumlah("");
-    setEditBayarCatatan("");
-    setEditBayarBuktiBaru(null);
-    setEditBayarBuktiLama(null);
-    setEditBayarHapusBukti(false);
     notify("Pembayaran diubah.");
   }
 
@@ -1700,15 +1528,15 @@ export default function StatusPage() {
                           aksen={col.headerBg}
                           kolom={col.status}
                           chatBelumDibaca={chatBadge.perTrx?.[t.id] || 0}
-                          onAmbil={prosesAmbil}
-                          onKembali={prosesKembali}
+                          onAmbil={onAmbil}
+                          onKembali={onKembali}
                           onBayar={bukaBayar}
-                          onPerpanjang={prosesPerpanjang}
+                          onPerpanjang={onPerpanjang}
                           onDetail={bukaDetail}
                           onEdit={bukaEdit}
                           onInvoice={bukaInvoice}
-                          onChat={bukaChat}
-                          onDragStart={(e) => handleDragStart(e, t.id)}
+                          onChat={onChat}
+                          onDragStart={handleDragStart}
                           onDragEnd={handleDragEnd}
                         />
                       ));
@@ -1751,476 +1579,35 @@ export default function StatusPage() {
           document.body,
         )}
 
-      {typeof document !== "undefined" &&
-        detailTrx &&
-        createPortal(
-          (() => {
-            const t = detailTrx;
-            return (
-              <div
-                onClick={() => setDetailTrx(null)}
-                className={`${BTN_PORTAL} ui-modal-overlay`}
-              >
-                <div
-                  className="flex min-h-full items-center justify-center p-4"
-                >
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border-2 border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
-                  >
-                    <div className="mb-4 flex items-center justify-between px-6 pt-6">
-                      <h3 className="text-lg font-semibold">
-                        Detail Transaksi
-                      </h3>
-                      <button
-                        onClick={() => setDetailTrx(null)}
-                        aria-label="Tutup"
-                        className={`${BTN_GHOST} text-xl`}
-                      >
-                        &times;
-                      </button>
-                    </div>
-                    <div className="flex-1 overflow-y-auto px-6">
-                      <div className="flex items-center gap-4 mb-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <span className="font-semibold">{t.no_invoice}</span>
-                        <span
-                          className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ${statusBadge(t.status)}`}
-                        >
-                          {t.status}
-                        </span>
-                      </div>
-                      <div
-                        className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2"
-                      >
-                        <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
-                          <p className="font-semibold mb-2">
-                            Identitas Penyewa
-                          </p>
-                          <p
-                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                          >
-                            Nama: <strong>{t.penyewa}</strong>
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            HP: {t.hp_penyewa || "-"}
-                          </p>
-                          <p
-                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                          >
-                            Alamat: {t.alamat_penyewa || "-"}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Jaminan: {formatJaminan(t.jaminan_sewa)}
-                          </p>
-                        </div>
-                        <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
-                          <p className="font-semibold mb-2">Jadwal</p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Ambil (rencana):{" "}
-                            {formatTanggal(t.waktu_ambil_rencana)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Kembali (rencana):{" "}
-                            {formatTanggal(t.waktu_kembali_rencana)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Ambil (aktual):{" "}
-                            {formatTanggal(t.waktu_ambil_aktual)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Kembali (aktual):{" "}
-                            {formatTanggal(t.waktu_kembali_aktual)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Durasi: {t.durasi_teks || "-"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border-2 border-solid border-[var(--border-color)] overflow-x-auto">
-                        <p className="font-semibold mb-2 px-3 pt-3">Barang</p>
-                        <table className="w-full min-w-[720px] border-collapse text-sm">
-                          <thead className="bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                            <tr>
-                              <th className="px-4 py-3 text-left">
-                                Nama Barang
-                              </th>
-                              <th className="px-4 py-3 text-center">Qty</th>
-                              <th className="px-4 py-3 text-left">
-                                S/N / Komponen
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {(t.items || []).map((i, idx) => (
-                              <tr
-                                key={idx}
-                                className="bg-[var(--bg-surface)] even:bg-[var(--bg-subtle)]"
-                              >
-                                <td className="px-4 py-3 align-middle font-semibold">
-                                  {i.ref?.nama ?? "(barang tidak ditemukan)"}
-                                </td>
-                                <td className="px-4 py-3 align-middle text-center text-[var(--text-primary)]">
-                                  {i.qty}x
-                                </td>
-                                <td className="px-4 py-3 align-middle text-[var(--text-primary)]">
-                                  {i.ref?.jenis === "satuan" ? (
-                                    <span
-                                      className="text-xs font-mono"
-                                    >
-                                      {i.sn}
-                                    </span>
-                                  ) : (
-                                    <div className="flex flex-col gap-1">
-                                      {(i.assignedSNs || []).map((a, ai) => (
-                                        <div key={ai}>
-                                          <span className="font-semibold">
-                                            {a.nama}:
-                                          </span>{" "}
-                                          <span className="text-xs font-mono">
-                                            {a.sns.join(", ")}
-                                          </span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 mt-3 gap-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <p
-                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                        >
-                          Biaya Dasar:{" "}
-                          <strong>{formatRupiah(t.biaya || 0)}</strong>
-                        </p>
-                        <p
-                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                        >
-                          Denda: <strong>{formatRupiah(t.denda || 0)}</strong>
-                        </p>
-                        <p
-                          className="text-[13px] font-bold mb-0 break-words"
-                        >
-                          Total: {formatRupiah(t.total_akhir || 0)}
-                        </p>
-                      </div>
-                      {(() => {
-                        const pay = hitungPembayaran(t);
-                        const cls =
-                          pay.status === "Lunas"
-                            ? "bg-[var(--brand-success)] text-white"
-                            : pay.status === "DP"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-[var(--brand-danger)] text-white";
-                        return (
-                          <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                            <div className="flex items-center justify-between mb-2">
-                              <p className="font-semibold mb-0">Pembayaran</p>
-                              <span
-                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}
-                              >
-                                {pay.label}
-                              </span>
-                            </div>
-                            <div
-                              className="flex-wrap gap-2 text-[13px] mb-2 min-w-0"
-                            >
-                              <p
-                                className="text-[var(--text-primary)] mb-0 break-words"
-                              >
-                                Dibayar:{" "}
-                                <strong className="text-[var(--brand-success)]">
-                                  {formatRupiah(pay.dibayar)}
-                                </strong>
-                              </p>
-                              <p
-                                className="text-[var(--text-primary)] mb-0 break-words"
-                              >
-                                Sisa:{" "}
-                                <strong className="text-red-600">
-                                  {formatRupiah(pay.sisa)}
-                                </strong>
-                              </p>
-                              {pay.kembalian > 0 && (
-                                <p
-                                  className="text-[var(--text-secondary)] mb-0 break-words"
-                                >
-                                  Kembalian:{" "}
-                                  <strong className="text-[var(--brand-success)]">
-                                    {formatRupiah(pay.kembalian)}
-                                  </strong>
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              {(t.pembayaran?.riwayatBayar || []).length ===
-                                0 && (
-                                <p
-                                  className="text-xs text-[var(--text-secondary)] mb-0 italic"
-                                >
-                                  Belum ada pembayaran dicatat.
-                                </p>
-                              )}
-                              {(t.pembayaran?.riwayatBayar || []).map(
-                                (b, bi) => (
-                                  <div
-                                    key={bi}
-                                    className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-                                  >
-                                    <span className="break-words">
-                                      <strong>{formatRupiah(b.jumlah)}</strong>{" "}
-                                      • {b.metode}
-                                    </span>
-                                    <span
-                                      className="text-[var(--text-secondary)] break-words"
-                                    >
-                                      {formatTanggal(b.tgl)}
-                                      {b.catatan ? ` — ${b.catatan}` : ""}
-                                    </span>
-                                    {(userRole === ROLE_OWNER ||
-                                      userRole === ROLE_SUPERADMIN) && (
-                                      <span className="flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => bukaEditBayar(bi)}
-                                          aria-label={`Edit pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="ui-status-link"
-                                        >
-                                          Edit
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => hapusBayar(bi)}
-                                          aria-label={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="ui-status-link ui-status-link--danger"
-                                        >
-                                          Hapus
-                                        </button>
-                                      </span>
-                                    )}
-                                  </div>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <p className="font-semibold mb-2">Riwayat Pelayan</p>
-                        {(t.riwayatDilayani || []).length === 0 && (
-                          <p
-                            className="text-xs text-[var(--text-secondary)] mb-0 italic"
-                          >
-                            Belum ada riwayat.
-                          </p>
-                        )}
-                        <div className="flex flex-col gap-1">
-                          {(t.riwayatDilayani || []).map((r, ri) => (
-                            <div
-                              key={ri}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-                            >
-                              <span className="break-words">
-                                <strong>{LABEL_AKSI[r.aksi] || r.aksi}</strong>{" "}
-                                • {r.nama}
-                              </span>
-                              <span
-                                className="text-[var(--text-secondary)] break-words"
-                              >
-                                {formatTanggal(r.tgl)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex justify-stretch gap-2 border-t border-[var(--border-color)] px-6 pb-6 pt-4">
-                      <button
-                        onClick={() => {
-                          setDetailTrx(null);
-                          setEditBayarIdx(null);
-                        }}
-                        className={`${BTN_GHOST} w-full`}
-                      >
-                        Tutup
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })(),
-          document.body,
-        )}
+      {typeof document !== "undefined" && detailTrx && (
+        <ModalDetailTransaksi
+          trx={detailTrx}
+          onClose={() => {
+            setDetailTrx(null);
+            setEditBayarIdx(null);
+          }}
+          userRole={userRole}
+          onEditBayar={bukaEditBayar}
+          onHapusBayar={hapusBayar}
+        />
+      )}
 
-      {typeof document !== "undefined" &&
-        bayarTrx &&
-        createPortal(
-          (() => {
-            const pay = hitungPembayaran(bayarTrx);
-            const over = (parseFloat(bayarJumlah) || 0) > pay.sisa;
-            return (
-              <div
-                onClick={() => setBayarTrx(null)}
-                className={`${BTN_PORTAL} ui-modal-overlay`}
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xl"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">Catat Pembayaran</h3>
-                    <button
-                      onClick={() => setBayarTrx(null)}
-                      aria-label="Tutup"
-                      className="text-xl"
-                    >
-                      &times;
-                    </button>
-                  </div>
-                  <div className="p-6">
-                    <p className="text-[13px] text-[var(--text-secondary)] mb-3">
-                      Invoice:{" "}
-                      <strong className="font-mono">
-                        {bayarTrx.no_invoice}
-                      </strong>{" "}
-                      — {bayarTrx.penyewa}
-                    </p>
-                    <div
-                      className="mb-4 grid grid-cols-3 gap-2 rounded-md bg-[var(--bg-inset)] p-3 text-center"
-                    >
-                      <div>
-                        <p
-                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
-                        >
-                          Tagihan
-                        </p>
-                        <p className="text-[13px] font-bold mb-0">
-                          {formatRupiah(pay.total)}
-                        </p>
-                      </div>
-                      <div>
-                        <p
-                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
-                        >
-                          Dibayar
-                        </p>
-                        <p
-                          className="text-[13px] font-bold mb-0 text-[var(--brand-success)]"
-                        >
-                          {formatRupiah(pay.dibayar)}
-                        </p>
-                      </div>
-                      <div>
-                        <p
-                          className="text-[var(--text-secondary)] mb-0 text-[10px]"
-                        >
-                          Sisa
-                        </p>
-                        <p className="text-[13px] font-bold text-red-600 mb-0">
-                          {formatRupiah(pay.sisa)}
-                        </p>
-                      </div>
-                    </div>
-                    <label className="block text-sm font-medium">
-                      Jumlah Bayar
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={formatAngkaInput(bayarJumlah)}
-                      onChange={(e) =>
-                        setBayarJumlah(e.target.value.replace(/\D/g, ""))
-                      }
-                      autoFocus
-                      placeholder="0"
-                      className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-lg font-bold mt-2"
-                    />
-                    <div
-                      className="grid grid-cols-1 sm:grid-cols-2 mt-3 gap-3"
-                    >
-                      <div>
-                        <label className="block text-sm font-medium">
-                          Metode
-                        </label>
-                        <select
-                          value={bayarMetode}
-                          onChange={(e) => setBayarMetode(e.target.value)}
-                          className="ui-control mt-2"
-                        >
-                          <option>Tunai</option>
-                          <option>Transfer</option>
-                          <option>QRIS</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium">
-                          Catatan
-                        </label>
-                        <input
-                          value={bayarCatatan}
-                          onChange={(e) => setBayarCatatan(e.target.value)}
-                          placeholder="opsional"
-                          className="ui-control mt-2"
-                        />
-                      </div>
-                    </div>
-                    {over && (
-                      <div
-                        className="text-[13px] mt-3 rounded-md bg-[var(--color-success-soft)] p-3"
-                      >
-                        <p
-                          className="font-bold mb-0 text-[var(--brand-success)]"
-                        >
-                          Kelebihan bayar:{" "}
-                          {formatRupiah(
-                            (parseFloat(bayarJumlah) || 0) - pay.sisa,
-                          )}
-                        </p>
-                        <p
-                          className="text-xs mb-0 text-[var(--brand-success)]"
-                        >
-                          Kembalian diberikan ke penyewa.
-                        </p>
-                      </div>
-                    )}
-                    {(parseFloat(bayarJumlah) || 0) > 0 && (
-                    <div className="mt-3">
-                      <label className="block text-sm font-medium mb-2">
-                        Bukti Bayar (opsional)
-                      </label>
-                      <BuktiDropzone
-                        value={bayarBukti}
-                        onChange={setBayarBukti}
-                        compact
-                      />
-                    </div>
-                    )}
-                    <div className="flex items-center gap-2 mt-4">
-                      <button
-                        onClick={() => setBayarTrx(null)}
-                        className={`${BTN_GHOST} flex-1 min-w-0`}
-                      >
-                        Batal
-                      </button>
-                      <button
-                        onClick={catatBayar}
-                        className={`${BTN_PRIMARY} flex-1 min-w-0`}
-                      >
-                        Simpan Bayar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })(),
-          document.body,
-        )}
+      {typeof document !== "undefined" && bayarTrx && (
+        <ModalBayarTransaksi
+          trx={bayarTrx}
+          onClose={() => setBayarTrx(null)}
+          jumlah={bayarJumlah}
+          setJumlah={setBayarJumlah}
+          metode={bayarMetode}
+          setMetode={setBayarMetode}
+          catatan={bayarCatatan}
+          setCatatan={setBayarCatatan}
+          bukti={bayarBukti}
+          setBukti={setBayarBukti}
+          onSimpan={catatBayar}
+        />
+      )}
+
 
       {snModal && (
         <PilihSN
@@ -2238,163 +1625,14 @@ export default function StatusPage() {
         />
       )}
 
-      {typeof document !== "undefined" &&
-        kondisiModal &&
-        createPortal(
-          <div
-            className={`${BTN_PORTAL} ui-modal-overlay`}
-          >
-            <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-[var(--bg-surface)] shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[var(--border-color)] p-6">
-                <div>
-                  <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                    Kondisi Unit
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                    {kondisiModal.judul}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    kondisiModal.resolve(null);
-                    setKondisiModal(null);
-                  }}
-                  className="border-0 bg-transparent text-[var(--text-secondary)] transition-colors hover:text-[var(--text-secondary)]"
-                  aria-label="Tutup"
-                >
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <div className="max-h-[60vh] flex-1 overflow-y-auto p-6">
-                <p className="mb-6 text-sm text-[var(--text-secondary)]">
-                  Catat kondisi tiap unit saat barang kembali.
-                </p>
-                <div className="space-y-4">
-                  {kondisiModal.entries.map((e, i) => (
-                    <div
-                      key={`${e.idBarang}-${e.sn}`}
-                      className="rounded-lg border border-[var(--border-color)] p-4 transition hover:bg-[var(--bg-subtle)]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex flex-1 items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100">
-                            <span className="text-sm font-semibold text-indigo-600">
-                              {inisialSN(e.sn)}
-                            </span>
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-[var(--text-secondary)]">
-                              {e.nama}
-                            </p>
-                            <p className="text-xs text-[var(--text-secondary)]">
-                              Serial: {e.sn}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="w-32">
-                          <select
-                            value={e.kondisi}
-                            onChange={(ev) => {
-                              const entries = [...kondisiModal.entries];
-                              entries[i] = { ...e, kondisi: ev.target.value };
-                              setKondisiModal({ ...kondisiModal, entries });
-                            }}
-                            className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          >
-                            {opsiKondisi(userRole).map((o) => (
-                              <option key={o.value} value={o.value}>
-                                {labelKondisi(o)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                      {e.kondisi === "bermasalah" && (
-                        <input
-                          value={e.catatan}
-                          onChange={(ev) => {
-                            const entries = [...kondisiModal.entries];
-                            entries[i] = { ...e, catatan: ev.target.value };
-                            setKondisiModal({ ...kondisiModal, entries });
-                          }}
-                          placeholder="Catatan masalah (wajib)..."
-                          className="mt-2 w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {(() => {
-                  const r = ringkasKondisi(kondisiModal.entries);
-                  return (
-                    <div className="mt-6 rounded-lg border border-[var(--color-primary-soft,rgba(79,70,229,0.1))] bg-[var(--color-primary-soft,rgba(79,70,229,0.1))] p-4">
-                      <p className="mb-3 text-xs font-semibold text-[var(--color-primary-soft-text,#4338ca)]">
-                        Ringkasan Kondisi
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="text-center">
-                          <p className="mb-1 text-xs text-indigo-700">Baik</p>
-                          <p className="text-lg font-bold text-green-600">
-                            {r.baik}
-                          </p>
-                        </div>
-                        <div className="text-center">
-                          <p className="mb-1 text-xs text-indigo-700">
-                            Bermasalah
-                          </p>
-                          <p className="text-lg font-bold text-yellow-600">
-                            {r.bermasalah}
-                          </p>
-                        </div>
-                        <div className="text-center">
-                          <p className="mb-1 text-xs text-indigo-700">
-                            Maintenance
-                          </p>
-                          <p className="text-lg font-bold text-orange-600">
-                            {r.maintenance}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-              <div className="flex gap-3 border-t border-[var(--border-color)] bg-[var(--bg-subtle)] px-6 py-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    kondisiModal.resolve(null);
-                    setKondisiModal(null);
-                  }}
-                  className={`${BTN_GHOST} flex-1`}
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={submitKondisiModal}
-                  className={`${BTN_PRIMARY} flex-1`}
-                >
-                  Lanjut Simpan
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {typeof document !== "undefined" && kondisiModal && (
+        <ModalKondisiBarang
+          modal={kondisiModal}
+          setModal={setKondisiModal}
+          onSubmit={submitKondisiModal}
+          userRole={userRole}
+        />
+      )}
 
       {typeof document !== "undefined" &&
         chatTrx &&
@@ -2510,126 +1748,14 @@ export default function StatusPage() {
 
       {typeof document !== "undefined" &&
         editBayarIdx !== null &&
-        detailTrx &&
-        createPortal(
-          (() => {
-            const entri = (detailTrx.pembayaran?.riwayatBayar || [])[
-              editBayarIdx
-            ];
-            if (!entri) return null;
-            return (
-              <div
-                onClick={() => setEditBayarIdx(null)}
-                className={`${BTN_PORTAL} ui-modal-overlay`}
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="relative flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xl"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">Edit Pembayaran</h3>
-                    <button
-                      onClick={() => setEditBayarIdx(null)}
-                      aria-label="Tutup"
-                      className="text-xl"
-                    >
-                      &times;
-                    </button>
-                  </div>
-                  <div className="p-6">
-                    <p className="text-[13px] text-[var(--text-secondary)] mb-3">
-                      Invoice:{" "}
-                      <strong className="font-mono">
-                        {detailTrx.no_invoice}
-                      </strong>{" "}
-                      — {detailTrx.penyewa} • dicatat {formatTanggal(entri.tgl)}
-                    </p>
-                    <label className="block text-sm font-medium">Jumlah</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={formatAngkaInput(editBayarJumlah)}
-                      onChange={(e) =>
-                        setEditBayarJumlah(e.target.value.replace(/\D/g, ""))
-                      }
-                      className="w-full rounded border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-lg font-bold"
-                      autoFocus
-                    />
-                    <label className="block text-sm font-medium mt-3">
-                      Metode
-                    </label>
-                    <select
-                      value={editBayarMetode}
-                      onChange={(e) => setEditBayarMetode(e.target.value)}
-                      className="ui-control"
-                    >
-                      <option>Tunai</option>
-                      <option>Transfer</option>
-                      <option>QRIS</option>
-                    </select>
-                    <label className="block text-sm font-medium mt-3">
-                      Catatan
-                    </label>
-                    <input
-                      value={editBayarCatatan}
-                      onChange={(e) => setEditBayarCatatan(e.target.value)}
-                      placeholder="opsional"
-                      className="ui-control"
-                    />
-                    <label className="block text-sm font-medium mt-3 mb-2">
-                      Bukti Bayar
-                    </label>
-                    {editBayarHapusBukti && (
-                      <p className="text-xs text-[var(--text-secondary)] mb-2">
-                        Bukti akan dihapus.{" "}
-                        <button
-                          type="button"
-                          onClick={() => setEditBayarHapusBukti(false)}
-                          className="ui-status-link text-xs"
-                        >
-                          Batal hapus
-                        </button>
-                      </p>
-                    )}
-                    {!editBayarHapusBukti && !editBayarBuktiLama && entri.bukti && (
-                      <p className="text-xs text-[var(--text-secondary)] mb-2">Memuat pratinjau...</p>
-                    )}
-                    <BuktiDropzone
-                      value={editBayarBuktiBaru}
-                      onChange={(f) => {
-                        setEditBayarBuktiBaru(f);
-                        setEditBayarHapusBukti(false);
-                      }}
-                      compact
-                      previewUrl={
-                        !editBayarHapusBukti ? editBayarBuktiLama : null
-                      }
-                      onHapusPreview={() => {
-                        setEditBayarHapusBukti(true);
-                        setEditBayarBuktiBaru(null);
-                      }}
-                    />
-                    <div className="flex items-center gap-2 mt-4">
-                      <button
-                        onClick={() => setEditBayarIdx(null)}
-                        className={`${BTN_GHOST} flex-1 min-w-0`}
-                      >
-                        Batal
-                      </button>
-                      <button
-                        onClick={simpanEditBayar}
-                        className={`${BTN_PRIMARY} flex-1 min-w-0`}
-                      >
-                        Simpan
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })(),
-          document.body,
+        detailTrx?.pembayaran?.riwayatBayar?.[editBayarIdx] && (
+          <ModalEditBayar
+            key={editBayarIdx}
+            trx={detailTrx}
+            entri={detailTrx.pembayaran.riwayatBayar[editBayarIdx]}
+            onClose={() => setEditBayarIdx(null)}
+            onSimpan={simpanEditBayar}
+          />
         )}
     {editTrx && (
         <ModalEditTransaksi
