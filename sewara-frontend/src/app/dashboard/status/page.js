@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, updateInventory, getTransactions, getTransactionsSelesai, getTransactionsBelumSelesai, getTransactionById, getTransactionItemsBulk, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar, getChatMessages, kirimChat, getChatUnread, tandaiChatDibaca } from "@/lib/db";
+import { getSetting, getInventory, updateInventory, getTransactions, getTransactionsSelesai, getTransactionsBelumSelesai, getTransactionById, getTransactionItemsBulk, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar, getChatUnread } from "@/lib/db";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {
@@ -50,6 +50,10 @@ const ModalKondisiBarang = dynamic(
 );
 const ModalEditBayar = dynamic(
   () => import("@/components/status/ModalEditBayar"),
+  { ssr: false },
+);
+const ChatPanelTransaksi = dynamic(
+  () => import("@/components/status/ChatPanelTransaksi"),
   { ssr: false },
 );
 
@@ -161,28 +165,7 @@ export default function StatusPage() {
   const [userId, setUserId] = useState("");
   // Chat internal: thread kartu + angka belum dibaca per transaksi.
   const [chatTrx, setChatTrx] = useState(null);
-  const [chatPesan, setChatPesan] = useState([]);
-  const [chatIsi, setChatIsi] = useState("");
-  const [chatBusy, setChatBusy] = useState(false);
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatError, setChatError] = useState("");
   const [chatBadge, setChatBadge] = useState({ room: 0, perTrx: {}, total: 0 });
-  const chatBadgeRef = useRef(chatBadge);
-  useEffect(() => {
-    chatBadgeRef.current = chatBadge;
-  }, [chatBadge]);
-  const [chatBelumAwal, setChatBelumAwal] = useState(0);
-  let chatSekatIndex = -1;
-  if (chatBelumAwal > 0 && userId) {
-    let jumlah = 0;
-    for (let i = chatPesan.length - 1; i >= 0; i--) {
-      if (chatPesan[i].authorId !== userId && ++jumlah === chatBelumAwal) {
-        chatSekatIndex = i;
-        break;
-      }
-    }
-  }
-  const chatBoxRef = useRef(null);
   const [kondisiModal, setKondisiModal] = useState(null);
   const [snModal, setSnModal] = useState(null);
   const [editBayarIdx, setEditBayarIdx] = useState(null);
@@ -375,81 +358,17 @@ export default function StatusPage() {
     };
   }, []);
 
-  // Chat per invoice, poll 10 detik.
-  useEffect(() => {
-    if (!chatTrx) return;
-    let hidup = true;
-    const muat = async () => {
-      try {
-        const data = await getChatMessages({ trxId: chatTrx.id, limit: 200 });
-        if (!hidup) return;
-        setChatPesan(data);
-        setChatError("");
-      } catch (e) {
-        if (hidup) setChatError(e.message || "Gagal memuat chat");
-      } finally {
-        if (hidup) setChatLoading(false);
-      }
-    };
-    muat();
-    const timer = setInterval(muat, 10000);
-    return () => {
-      hidup = false;
-      clearInterval(timer);
-    };
-  }, [chatTrx]);
+  const bukaChat = (t) => setChatTrx(t);
 
-  useEffect(() => {
-    if (!chatTrx) return;
-    const unread = chatBadgeRef.current.perTrx?.[chatTrx.id] || 0;
-    setChatBelumAwal(unread);
-    tandaiChatDibaca({ trxId: chatTrx.id }).then(() => {
-      setChatBadge((b) => {
-        const perTrx = { ...(b.perTrx || {}) };
-        const sisa = perTrx[chatTrx.id] || 0;
-        delete perTrx[chatTrx.id];
-        return { ...b, perTrx, total: Math.max(0, (b.total || 0) - sisa) };
-      });
-    }).catch(() => {});
-  }, [chatTrx]);
-
-  useEffect(() => {
-    if (!chatTrx) return;
-    const saatTombol = (e) => {
-      if (e.key === "Escape") setChatTrx(null);
-    };
-    document.addEventListener("keydown", saatTombol);
-    return () => document.removeEventListener("keydown", saatTombol);
-  }, [chatTrx]);
-
-  // Pesan urut lama -> baru, jadi gulir selalu ke bawah setiap thread berubah.
-  useEffect(() => {
-    if (chatTrx && chatBoxRef.current)
-      chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight;
-  }, [chatTrx, chatPesan]);
-
-  const bukaChat = (t) => {
-    setChatPesan([]);
-    setChatError("");
-    setChatLoading(true);
-    setChatTrx(t);
-  };
-
-  const kirimPesanChat = async (e) => {    e.preventDefault();
-    const teks = chatIsi.trim();
-    if (!teks || chatBusy || !chatTrx) return;
-    setChatBusy(true);
-    try {
-      const baru = await kirimChat({ trxId: chatTrx.id, pesan: teks });
-      setChatIsi("");
-      setChatError("");
-      if (baru) setChatPesan((p) => [...p, baru]);
-    } catch (err) {
-      setChatError(err.message || "Gagal mengirim pesan");
-    } finally {
-      setChatBusy(false);
-    }
-  };
+  // Badge kartu: nol-kan hitungan transaksi yang sudah dibaca.
+  const onChatRead = useCallback((trxId) => {
+    setChatBadge((b) => {
+      const perTrx = { ...(b.perTrx || {}) };
+      const sisa = perTrx[trxId] || 0;
+      delete perTrx[trxId];
+      return { ...b, perTrx, total: Math.max(0, (b.total || 0) - sisa) };
+    });
+  }, []);
 
   const batasJam = parseInt(getSetting("notif_jam", "2"));
   const boardMode = getSetting("board_mode", "scroll");
@@ -1634,117 +1553,16 @@ export default function StatusPage() {
         />
       )}
 
-      {typeof document !== "undefined" &&
-        chatTrx &&
-        createPortal(
-          <>
-            <div
-              onClick={() => setChatTrx(null)}
-              className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm"
-            />
-            <aside
-              role="dialog"
-              aria-label={`Chat ${chatTrx.no_invoice}`}
-              className="fixed right-0 top-0 z-[9999] flex h-full w-full max-w-[380px] flex-col overflow-hidden border-l border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
-            >
-              <div className="flex items-start justify-between gap-2 border-b border-solid border-[var(--border-color)] px-4 py-3">
-                <div className="min-w-0">
-                  <p className="mb-0 font-mono text-[11px] text-[var(--text-secondary)]">
-                    {chatTrx.no_invoice}
-                  </p>
-                  <p className="mb-0 truncate text-sm font-bold text-[var(--text-primary)]">
-                    {chatTrx.penyewa}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setChatTrx(null)}
-                  aria-label="Tutup chat"
-                  className="h-7 w-7 shrink-0 rounded-md border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-                >
-                  &times;
-                </button>
-              </div>
-              <div ref={chatBoxRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                {chatLoading && chatPesan.length === 0 ? (
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Memuat chat…
-                  </p>
-                ) : chatPesan.length === 0 ? (
-                  <p className="text-xs text-[var(--text-secondary)]">Belum ada pesan untuk invoice ini.</p>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {chatPesan.map((m, index) => {
-                      const sendiri = Boolean(userId) && m.authorId === userId;
-                      const sekatIndex = chatSekatIndex;
-                      return (
-                        <div key={m.id}>
-                          {sekatIndex >= 0 && index === sekatIndex && (
-                            <div className="flex items-center gap-2 py-1 text-[10px] font-semibold text-[var(--color-danger-text)]">
-                              <span className="h-px flex-1 bg-[var(--color-danger-soft)]" />
-                              Belum dibaca
-                              <span className="h-px flex-1 bg-[var(--color-danger-soft)]" />
-                            </div>
-                          )}
-                        <div
-                          key={m.id}
-                          className={`flex flex-col ${sendiri ? "items-end" : "items-start"}`}
-                        >
-                          <div
-                            className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] text-[var(--text-primary)] ${
-                              sendiri
-                                ? "bg-[var(--color-primary-soft,#e0e7ff)]"
-                                : "bg-[var(--bg-subtle)]"
-                            }`}
-                          >
-                            <p className="mb-0 whitespace-pre-wrap break-words">
-                              {m.pesan}
-                            </p>
-                          </div>
-                          <span className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
-                            {m.authorNama || "-"} · {formatJam(m.createdAt)}
-                          </span>
-                        </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-              {chatError && (
-                <p className="mb-0 px-4 pb-2 text-xs text-[var(--color-danger-text,#dc2626)]">
-                  {chatError}
-                </p>
-              )}
-              <form
-                onSubmit={kirimPesanChat}
-                className="flex items-end gap-2 border-t border-solid border-[var(--border-color)] px-4 py-3"
-              >
-                <textarea
-                  value={chatIsi}
-                  onChange={(e) => setChatIsi(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      kirimPesanChat(e);
-                    }
-                  }}
-                  rows={2}
-                  placeholder="Tulis catatan untuk CS lain…"
-                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--ui-blue)]/40"
-                />
-                <button
-                  type="submit"
-                  disabled={chatBusy || !chatIsi.trim()}
-                  className={`${BTN_PRIMARY} shrink-0`}
-                >
-                  {chatBusy ? "…" : "Kirim"}
-                </button>
-              </form>
-            </aside>
-          </>,
-          document.body,
-        )}
+      {typeof document !== "undefined" && chatTrx && (
+        <ChatPanelTransaksi
+          key={chatTrx.id}
+          trx={chatTrx}
+          onClose={() => setChatTrx(null)}
+          onRead={onChatRead}
+          belumDibaca={chatBadge.perTrx?.[chatTrx.id] || 0}
+          userId={userId}
+        />
+      )}
 
       {typeof document !== "undefined" &&
         editBayarIdx !== null &&
