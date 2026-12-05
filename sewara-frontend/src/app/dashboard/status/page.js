@@ -88,9 +88,6 @@ const STATUS_CONFIG = {
   },
 };
 const BTN_PRIMARY = "ui-button ui-button--primary";
-const BTN_SUCCESS = "ui-button ui-button--success";
-const BTN_DANGER = "ui-button ui-button--danger";
-const BTN_SECONDARY = "ui-button ui-button--secondary";
 const BTN_GHOST = "ui-button ui-button--ghost";
 const BTN_PORTAL = "ui-v2";
 
@@ -169,7 +166,7 @@ const KartuTrx = memo(function KartuTrx({
       draggable={t.status !== "Selesai" && t.status !== "Belum Selesai"}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      className="status-kanban-card relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
+      className="ui-status-card relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
       style={{ "--aksen": aksen }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -190,7 +187,7 @@ const KartuTrx = memo(function KartuTrx({
             onChat(t);
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          className="flex h-7 items-center gap-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)]"
+          className="ui-status-card__chip"
         >
           <svg
             viewBox="0 0 24 24"
@@ -211,17 +208,17 @@ const KartuTrx = memo(function KartuTrx({
           )}
         </button>
         <div className="flex items-center gap-1.5">
-          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="h-7 rounded-md border-0 bg-[var(--brand-action)] hover:bg-[var(--brand-action-hover)] px-2.5 text-[11px] font-semibold text-white">Serahkan</button>}
-          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="h-7 rounded-md border-0 bg-[var(--brand-success)] hover:bg-[var(--brand-success-hover)] px-2.5 text-[11px] font-semibold text-white">Terima</button>}
+          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="ui-status-card__action">Serahkan</button>}
+          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="ui-status-card__action">Terima</button>}
         <details className="relative" data-menu>
-          <summary aria-label="Buka menu transaksi" className="flex h-[26px] w-[26px] cursor-pointer list-none items-center justify-center rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">⋯</summary>
+          <summary className="ui-status-card__menu-btn" aria-label="Buka menu transaksi">⋯</summary>
           <div className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
-            <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">Detail</button>
-            <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">Bayar</button>
-            {t.status === "Disewa" && <button type="button" onClick={(e) => tutupMenu(e, () => onPerpanjang(t.id))} className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">Perpanjang</button>}
+            <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="ui-status-menu__item">Detail</button>
+            <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="ui-status-menu__item">Bayar</button>
+            {t.status === "Disewa" && <button type="button" onClick={(e) => tutupMenu(e, () => onPerpanjang(t.id))} className="ui-status-menu__item">Perpanjang</button>}
             {aktif && <>
-              <button type="button" onClick={(e) => tutupMenu(e, () => onEdit(t))} className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">Edit booking</button>
-              <button type="button" onClick={(e) => tutupMenu(e, () => onInvoice(t))} className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">Invoice</button>
+              <button type="button" onClick={(e) => tutupMenu(e, () => onEdit(t))} className="ui-status-menu__item">Edit booking</button>
+              <button type="button" onClick={(e) => tutupMenu(e, () => onInvoice(t))} className="ui-status-menu__item">Invoice</button>
             </>}
           </div>
         </details>
@@ -1620,9 +1617,9 @@ export default function StatusPage() {
                   { id: "filter", label: "Filter", aktif: rentangKunci !== "7_hari" || filterWaktuAmbil !== "semua" || sembunyikanRiwayat, path: <path d="M4 6h16M7 12h10M10 18h4"/> },
                   { id: "sort", label: "Urutkan", aktif: urutkan !== "ambil_terdekat", path: <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/> },
                 ].map((item) => (
-                  <button key={item.id} type="button" aria-label={item.label} aria-expanded={toolbarPopover === item.id} onClick={() => setToolbarPopover(toolbarPopover === item.id ? null : item.id)} className={`relative flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-color)] transition-colors hover:bg-[var(--bg-subtle)] ${item.aktif || toolbarPopover === item.id ? "text-[var(--color-primary-soft-text,#7181E0)]" : "text-[var(--text-secondary)]"}`}>
+                  <button key={item.id} type="button" aria-label={item.label} aria-expanded={toolbarPopover === item.id} onClick={() => setToolbarPopover(toolbarPopover === item.id ? null : item.id)} className={`ui-status-tool${item.aktif || toolbarPopover === item.id ? " ui-status-tool--on" : ""}`}>
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{item.path}</svg>
-                    {item.id === "filter" && item.aktif && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--color-primary-soft-text,#7181E0)]" aria-hidden="true"/>}
+                    {item.id === "filter" && item.aktif && <span className="ui-status-tool__dot" aria-hidden="true"/>}
                   </button>
                 ))}
               </div>
@@ -1633,30 +1630,30 @@ export default function StatusPage() {
               {toolbarPopover === "filter" && <div className="space-y-4">
                 <section className="flex flex-col gap-1">
                   <p className="mb-1 text-xs font-semibold text-[var(--text-secondary)]">Rentang waktu</p>
-                  {[{k:"hari_ini",label:"Hari ini"},{k:"3_hari",label:"3 Hari"},{k:"7_hari",label:"7 Hari"},{k:"30_hari",label:"30 Hari"},{k:"kustom",label:"Kustom"},{k:"semua",label:"Semua"}].map((o)=><Fragment key={o.k}><button type="button" aria-pressed={rentangKunci===o.k} onClick={()=>setRentangKunci(o.k)} className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm ${rentangKunci===o.k?"bg-[var(--color-primary-soft)] text-[var(--color-primary-soft-text,#7181E0)]":"text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"}`}><span>{o.label}</span>{rentangKunci===o.k&&<span aria-hidden="true">✓</span>}</button>{o.k==="kustom"&&rentangKunci==="kustom"&&<div className="mt-2 flex flex-wrap items-center gap-2"><div className="w-[150px] max-w-full"><DateTimePicker value={kustomMulai ? new Date(`${kustomMulai}T00:00:00`) : null} onChange={(d)=>setKustomMulai(fmtYMD(d))} showTime={false} placeholder="dd/mm/yyyy"/></div><span className="text-xs text-[var(--text-secondary)]">s.d.</span><div className="w-[150px] max-w-full"><DateTimePicker value={kustomAkhir ? new Date(`${kustomAkhir}T00:00:00`) : null} onChange={(d)=>setKustomAkhir(fmtYMD(d))} showTime={false} placeholder="dd/mm/yyyy"/></div></div>}</Fragment>)}
+                  {[{k:"hari_ini",label:"Hari ini"},{k:"3_hari",label:"3 Hari"},{k:"7_hari",label:"7 Hari"},{k:"30_hari",label:"30 Hari"},{k:"kustom",label:"Kustom"},{k:"semua",label:"Semua"}].map((o)=><Fragment key={o.k}><button type="button" aria-pressed={rentangKunci===o.k} onClick={()=>setRentangKunci(o.k)} className={`ui-status-chip ${rentangKunci===o.k?"ui-status-chip--on":""}`}><span>{o.label}</span>{rentangKunci===o.k&&<span aria-hidden="true">✓</span>}</button>{o.k==="kustom"&&rentangKunci==="kustom"&&<div className="mt-2 flex flex-wrap items-center gap-2"><div className="w-[150px] max-w-full"><DateTimePicker value={kustomMulai ? new Date(`${kustomMulai}T00:00:00`) : null} onChange={(d)=>setKustomMulai(fmtYMD(d))} showTime={false} placeholder="dd/mm/yyyy"/></div><span className="text-xs text-[var(--text-secondary)]">s.d.</span><div className="w-[150px] max-w-full"><DateTimePicker value={kustomAkhir ? new Date(`${kustomAkhir}T00:00:00`) : null} onChange={(d)=>setKustomAkhir(fmtYMD(d))} showTime={false} placeholder="dd/mm/yyyy"/></div></div>}</Fragment>)}
                 </section>
                 <section className="flex flex-col gap-1 border-t border-[var(--border-color)] pt-3">
                   <p className="mb-1 text-xs font-semibold text-[var(--text-secondary)]">Waktu ambil</p>
-                  {[{v:"semua",label:"Semua waktu ambil"},{v:"belum",label:"Belum waktunya ambil"},{v:"sudah",label:"Sudah lewat waktu ambil"}].map((o)=><label key={o.v} className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-sm focus-within:ring-1 focus-within:ring-[var(--color-primary-soft-text,#7181E0)] ${filterWaktuAmbil===o.v?"bg-[var(--color-primary-soft)] text-[var(--color-primary-soft-text,#7181E0)]":"text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"}`}><span className="flex min-w-0 items-center gap-2"><input className="sr-only" type="radio" name="waktu-ambil" checked={filterWaktuAmbil===o.v} onChange={()=>setFilterWaktuAmbil(o.v)}/>{o.label}</span>{filterWaktuAmbil===o.v&&<span aria-hidden="true">✓</span>}</label>)}
+                  {[{v:"semua",label:"Semua waktu ambil"},{v:"belum",label:"Belum waktunya ambil"},{v:"sudah",label:"Sudah lewat waktu ambil"}].map((o)=><label key={o.v} className={`ui-status-chip ${filterWaktuAmbil===o.v?"ui-status-chip--on":""}`}><span className="flex min-w-0 items-center gap-2"><input className="sr-only" type="radio" name="waktu-ambil" checked={filterWaktuAmbil===o.v} onChange={()=>setFilterWaktuAmbil(o.v)}/>{o.label}</span>{filterWaktuAmbil===o.v&&<span aria-hidden="true">✓</span>}</label>)}
                 </section>
                 <section className="flex flex-col gap-1 border-t border-[var(--border-color)] pt-3">
                   <p className="mb-1 text-xs font-semibold text-[var(--text-secondary)]">Status selesai</p>
-                  <label className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-sm focus-within:ring-1 focus-within:ring-[var(--color-primary-soft-text,#7181E0)] ${sembunyikanRiwayat?"bg-[var(--color-primary-soft)] text-[var(--color-primary-soft-text,#7181E0)]":"text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"}`}><span className="flex min-w-0 items-center gap-2"><input className="sr-only" type="checkbox" checked={sembunyikanRiwayat} onChange={toggleSembunyikanRiwayat}/>Sembunyikan status selesai</span>{sembunyikanRiwayat&&<span aria-hidden="true">✓</span>}</label>
+                  <label className={`ui-status-chip ${sembunyikanRiwayat?"ui-status-chip--on":""}`}><span className="flex min-w-0 items-center gap-2"><input className="sr-only" type="checkbox" checked={sembunyikanRiwayat} onChange={toggleSembunyikanRiwayat}/>Sembunyikan status selesai</span>{sembunyikanRiwayat&&<span aria-hidden="true">✓</span>}</label>
                 </section>
               </div>}
-              {toolbarPopover === "sort" && <div className="flex flex-col gap-1">{[{v:"ambil_terdekat",l:"Ambil terdekat"},{v:"ambil_terjauh",l:"Ambil terjauh"},{v:"nama_az",l:"Nama A-Z"},{v:"nama_za",l:"Nama Z-A"}].map(o=><button key={o.v} type="button" onClick={()=>setUrutkan(o.v)} className={`rounded-md px-3 py-2 text-left text-sm ${urutkan===o.v?"bg-[var(--color-primary-soft)] text-[var(--color-primary-soft-text,#7181E0)]":"text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"}`}>{o.l}</button>)}</div>}
+              {toolbarPopover === "sort" && <div className="flex flex-col gap-1">{[{v:"ambil_terdekat",l:"Ambil terdekat"},{v:"ambil_terjauh",l:"Ambil terjauh"},{v:"nama_az",l:"Nama A-Z"},{v:"nama_za",l:"Nama Z-A"}].map(o=><button key={o.v} type="button" onClick={()=>setUrutkan(o.v)} className={`ui-status-chip ${urutkan===o.v?"ui-status-chip--on":""}`}>{o.l}</button>)}</div>}
               </div>}
             </div>
           </div>
         </div>
 
-        <div className="status-kanban-shell">
+        <div className="ui-status-kanban-shell">
           <div
             ref={boardRef}
-            className={`status-kanban-board ${boardMode === "scroll" ? "status-kanban-board--scroll" : "status-kanban-board--stack"}`}
+            className={`ui-status-kanban-board ${boardMode === "scroll" ? "ui-status-kanban-board--scroll" : "ui-status-kanban-board--stack"}`}
           >
             <div
-              className={`status-kanban-track ${boardMode === "scroll" ? "status-kanban-track--scroll" : "status-kanban-track--stack"}`}
+              className={`ui-status-kanban-track ${boardMode === "scroll" ? "ui-status-kanban-track--scroll" : "ui-status-kanban-track--stack"}`}
             >
               {columns.map((col) => (
                 <div
@@ -1664,18 +1661,18 @@ export default function StatusPage() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={(e) => handleDrop(e, col.status)}
-                  className={`status-kanban-col ${boardMode === "scroll" ? "status-kanban-col--scroll" : "status-kanban-col--stack"}`}
+                  className={`ui-status-kanban-col ${boardMode === "scroll" ? "ui-status-kanban-col--scroll" : "ui-status-kanban-col--stack"}`}
                 >
                   <div
                     onClick={(e) => {
                       e.preventDefault();
                     }}
-                    className="status-kanban-col__head text-[13px] font-bold"
+                    className="ui-status-kanban-col__head text-[13px] font-bold"
                     onMouseDown={(e) => e.preventDefault()}
                     style={{ background: col.headerBg }}
                   >
                     {col.label}
-                    <span className="status-kanban-col__count">
+                    <span className="ui-status-kanban-col__count">
                       {col.count}
                     </span>
                   </div>
@@ -1692,7 +1689,7 @@ export default function StatusPage() {
                       );
                       if (daftar.length === 0)
                         return (
-                          <p className="status-kanban-col__empty text-center text-xs text-[var(--text-secondary)]">
+                          <p className="ui-status-kanban-col__empty text-center text-xs text-[var(--text-secondary)]">
                             Tidak ada transaksi
                           </p>
                         );
@@ -1736,14 +1733,14 @@ export default function StatusPage() {
               aria-label="Geser kanban ke kiri"
               title="Geser kanban ke kiri"
               disabled={boardScrollState.left}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] status-kanban-nav status-kanban-nav-left${submenuOpen ? " status-kanban-nav-left--shift" : ""}`}
+              className={`${BTN_GHOST} ui-status-nav ui-status-nav--left${submenuOpen ? " ui-status-nav--left--shift" : ""}`}
             >
               <span aria-hidden="true">‹</span>
             </button>
             <button
               type="button"
               onClick={() => scrollBoard(360)}
-              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] status-kanban-nav status-kanban-nav-right"
+              className={`${BTN_GHOST} ui-status-nav ui-status-nav--right`}
               aria-label="Geser kanban ke kanan"
               title="Geser kanban ke kanan"
               disabled={boardScrollState.right}
@@ -1990,7 +1987,7 @@ export default function StatusPage() {
                                           type="button"
                                           onClick={() => bukaEditBayar(bi)}
                                           aria-label={`Edit pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="status-link-btn"
+                                          className="ui-status-link"
                                         >
                                           Edit
                                         </button>
@@ -1998,7 +1995,7 @@ export default function StatusPage() {
                                           type="button"
                                           onClick={() => hapusBayar(bi)}
                                           aria-label={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="status-link-btn status-link-btn--danger"
+                                          className="ui-status-link ui-status-link--danger"
                                         >
                                           Hapus
                                         </button>
@@ -2046,7 +2043,7 @@ export default function StatusPage() {
                           setDetailTrx(null);
                           setEditBayarIdx(null);
                         }}
-                        className={`${BTN_SECONDARY} w-full`}
+                        className={`${BTN_GHOST} w-full`}
                       >
                         Tutup
                       </button>
@@ -2153,7 +2150,7 @@ export default function StatusPage() {
                         <select
                           value={bayarMetode}
                           onChange={(e) => setBayarMetode(e.target.value)}
-                          className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60 mt-2"
+                          className="ui-control mt-2"
                         >
                           <option>Tunai</option>
                           <option>Transfer</option>
@@ -2168,7 +2165,7 @@ export default function StatusPage() {
                           value={bayarCatatan}
                           onChange={(e) => setBayarCatatan(e.target.value)}
                           placeholder="opsional"
-                          className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60 mt-2"
+                          className="ui-control mt-2"
                         />
                       </div>
                     </div>
@@ -2206,13 +2203,13 @@ export default function StatusPage() {
                     <div className="flex items-center gap-2 mt-4">
                       <button
                         onClick={() => setBayarTrx(null)}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] flex-1 min-w-0 text-[13px]"
+                        className={`${BTN_GHOST} flex-1 min-w-0`}
                       >
                         Batal
                       </button>
                       <button
                         onClick={catatBayar}
-                        className="ui-button ui-button--success flex-1 min-w-0"
+                        className={`${BTN_PRIMARY} flex-1 min-w-0`}
                       >
                         Simpan Bayar
                       </button>
@@ -2382,14 +2379,14 @@ export default function StatusPage() {
                     kondisiModal.resolve(null);
                     setKondisiModal(null);
                   }}
-                  className="flex-1 rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)]"
+                  className={`${BTN_GHOST} flex-1`}
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={submitKondisiModal}
-                  className="ui-button ui-button--success flex-1"
+                  className={`${BTN_PRIMARY} flex-1`}
                 >
                   Lanjut Simpan
                 </button>
@@ -2496,12 +2493,12 @@ export default function StatusPage() {
                   }}
                   rows={2}
                   placeholder="Tulis catatan untuk CS lain…"
-                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)]/40"
+                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--ui-blue)]/40"
                 />
                 <button
                   type="submit"
                   disabled={chatBusy || !chatIsi.trim()}
-                  className="h-9 shrink-0 rounded-lg border-0 bg-[var(--brand-action)] px-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-action-hover)] disabled:opacity-50"
+                  className={`${BTN_PRIMARY} shrink-0`}
                 >
                   {chatBusy ? "…" : "Kirim"}
                 </button>
@@ -2565,7 +2562,7 @@ export default function StatusPage() {
                     <select
                       value={editBayarMetode}
                       onChange={(e) => setEditBayarMetode(e.target.value)}
-                      className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                      className="ui-control"
                     >
                       <option>Tunai</option>
                       <option>Transfer</option>
@@ -2578,7 +2575,7 @@ export default function StatusPage() {
                       value={editBayarCatatan}
                       onChange={(e) => setEditBayarCatatan(e.target.value)}
                       placeholder="opsional"
-                      className="w-full rounded-[0.375rem] border-2 border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-action)] focus:ring-2 focus:ring-[var(--brand-action-soft)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:opacity-60"
+                      className="ui-control"
                     />
                     <label className="block text-sm font-medium mt-3 mb-2">
                       Bukti Bayar
@@ -2589,7 +2586,7 @@ export default function StatusPage() {
                         <button
                           type="button"
                           onClick={() => setEditBayarHapusBukti(false)}
-                          className="border-0 bg-transparent text-xs font-semibold text-[var(--brand-link)]"
+                          className="ui-status-link text-xs"
                         >
                           Batal hapus
                         </button>
@@ -2616,13 +2613,13 @@ export default function StatusPage() {
                     <div className="flex items-center gap-2 mt-4">
                       <button
                         onClick={() => setEditBayarIdx(null)}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] flex-1 min-w-0 text-[13px]"
+                        className={`${BTN_GHOST} flex-1 min-w-0`}
                       >
                         Batal
                       </button>
                       <button
                         onClick={simpanEditBayar}
-                        className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-action)] focus:ring-offset-2 bg-[var(--brand-action)] text-white shadow-sm hover:bg-[var(--brand-action-hover)] flex-1 min-w-0 text-[13px]"
+                        className={`${BTN_PRIMARY} flex-1 min-w-0`}
                       >
                         Simpan
                       </button>

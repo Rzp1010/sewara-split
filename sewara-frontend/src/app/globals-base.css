@@ -579,12 +579,8 @@
   --color-purple-soft: #f5f3ff;
   --color-purple-text: #6d28d9;
   /* Brand accents (dipakai halaman Status Sewa) */
-  --brand-action: #7181e0;
-  --brand-action-hover: #5d6fcc;
-  --brand-action-soft: #eef2ff;
   --brand-link: #5a6cd6;
   --brand-success: #579171;
-  --brand-success-hover: #447057;
   --brand-danger: #f04438;
   /* Warna header kolom Status Sewa */
   --status-booking: #f59e0b;
@@ -627,12 +623,8 @@
   --color-purple: #a78bfa;
   --color-purple-soft: rgba(167, 139, 250, 0.14);
   --color-purple-text: #c4b5fd;
-  --brand-action: #8b9af0;
-  --brand-action-hover: #7181e0;
-  --brand-action-soft: rgba(139, 154, 240, 0.18);
   --brand-link: #93a0ea;
   --brand-success: #579171;
-  --brand-success-hover: #447057;
   --brand-danger: #f04438;
   --bg-body: #0b0f19;
   --bg-surface: #111827;
@@ -787,7 +779,7 @@ textarea:disabled {
 /* ============================================================
    STATUS SEWA (kanban board)
    ============================================================ */
-.status-kanban-board {
+.ui-status-kanban-board {
   display: flex;
   align-items: stretch;
   gap: 0.5rem;
@@ -799,12 +791,12 @@ textarea:disabled {
   touch-action: pan-x pan-y;
   padding-bottom: 2rem;
 }
-.status-kanban-board--scroll { overflow-x: auto; }
-.status-kanban-board--stack { overflow-x: hidden; }
-.status-kanban-track { display: flex; }
-.status-kanban-track--scroll { min-width: max-content; gap: 1rem; padding-bottom: 1rem; }
-.status-kanban-track--stack { flex-direction: column; gap: 1.5rem; width: 100%; }
-.status-kanban-col {
+.ui-status-kanban-board--scroll { overflow-x: auto; }
+.ui-status-kanban-board--stack { overflow-x: hidden; }
+.ui-status-kanban-track { display: flex; }
+.ui-status-kanban-track--scroll { min-width: max-content; gap: 1rem; padding-bottom: 1rem; }
+.ui-status-kanban-track--stack { flex-direction: column; gap: 1.5rem; width: 100%; }
+.ui-status-kanban-col {
   background: var(--bg-body);
   border: 2px dashed var(--border-color);
   border-radius: 0.75rem;
@@ -812,44 +804,101 @@ textarea:disabled {
   min-height: 300px;
   transition: box-shadow 100ms ease-in-out;
 }
-.status-kanban-col--scroll { min-width: 320px; width: 320px; flex-shrink: 0; }
-.status-kanban-col--stack { width: 100%; flex: none; }
-.status-kanban-card {
-  cursor: grab;
-  border-left: 3px solid var(--aksen, transparent);
-}
-.status-link-btn {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font-size: 11px;
-  color: var(--brand-link);
-}
-.status-link-btn--danger { color: var(--brand-danger); }
-.status-kanban-col__head {
+.ui-status-kanban-col--scroll { min-width: 320px; width: 320px; flex-shrink: 0; }
+.ui-status-kanban-col--stack { width: 100%; flex: none; }
+.ui-status-kanban-col__head {
   border-radius: 0.375rem;
   padding: 8px 16px;
   color: #fff;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   margin-bottom: 1rem;
 }
-.status-kanban-col__count {
+.ui-status-kanban-col__count {
   margin-left: 8px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.3);
   padding: 2px 8px;
   font-size: 12px;
 }
-.status-kanban-col__empty { padding: 32px 0; font-style: italic; }
-.status-kanban-nav {
+.ui-status-kanban-col__empty { padding: 32px 0; font-style: italic; }
+
+/* Kartu transaksi */
+.ui-status-card {
+  cursor: grab;
+  border-left: 3px solid var(--aksen, transparent);
+}
+.ui-status-card__action {
+  @apply inline-flex items-center justify-center rounded-md px-2.5 text-[11px] font-semibold transition-colors;
+  height: 28px;
+  border: 0;
+  background: var(--ui-ink);
+  color: #fff;
+}
+.ui-status-card__action:hover { background: var(--ui-ink-hover); }
+.ui-status-card__chip {
+  @apply flex h-7 items-center gap-1 rounded-md border px-1.5 text-[11px] font-semibold transition-colors;
+  border-color: var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+.ui-status-card__chip:hover { background: var(--bg-subtle); }
+.ui-status-card__menu-btn {
+  @apply flex h-[26px] w-[26px] cursor-pointer list-none items-center justify-center rounded-md border;
+  border-color: var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+.ui-status-menu__item {
+  @apply block w-full rounded px-2 py-1.5 text-left text-xs;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.ui-status-menu__item:hover { background: var(--bg-subtle); }
+.ui-status-link {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--brand-link);
+}
+.ui-status-link--danger { color: var(--brand-danger); }
+
+/* Toolbar & navigasi board */
+.ui-status-tool {
+  @apply relative flex h-8 w-8 items-center justify-center rounded-md border transition-colors;
+  border-color: var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+.ui-status-tool:hover { background: var(--bg-subtle); }
+.ui-status-tool--on { color: var(--color-primary-soft-text, #7181e0); }
+.ui-status-tool__dot {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--color-primary-soft-text, #7181e0);
+}
+.ui-status-chip {
+  @apply flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-sm;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.ui-status-chip:hover { background: var(--bg-subtle); }
+.ui-status-chip--on { background: var(--color-primary-soft); color: var(--color-primary-soft-text, #7181e0); }
+.ui-status-nav {
   position: fixed;
   top: 50%;
   transform: translateY(-50%);
   z-index: 40;
 }
-.status-kanban-nav-left { left: calc(16rem + 8px); }
-.status-kanban-nav-left--shift { left: calc(16rem + 16rem + 8px); }
-.status-kanban-nav-right { right: 8px; }
+.ui-status-nav--left { left: calc(16rem + 8px); }
+.ui-status-nav--left--shift { left: calc(16rem + 16rem + 8px); }
+.ui-status-nav--right { right: 8px; }
 
 /* Overlay modal generik (portal) */
 .ui-modal-overlay {
