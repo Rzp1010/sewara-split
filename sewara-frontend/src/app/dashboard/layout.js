@@ -648,26 +648,6 @@ function SidebarContent({ children }) {
                   <button
                     onClick={() => {
                       setAccountOpen(false);
-                      setWhatsNewOpen(true);
-                    }}
-                    className="block w-full px-4 py-2.5 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border-0 transition-colors"
-                  >
-                    Apa yang baru
-                  </button>
-                  {userRole === "superadmin" && (
-                    <button
-                      onClick={() => {
-                        setAccountOpen(false);
-                        router.push("/dashboard/changelog");
-                      }}
-                      className="block w-full px-4 py-2.5 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border-0 transition-colors"
-                    >
-                      Kelola pembaruan
-                    </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      setAccountOpen(false);
                       handleLogout();
                     }}
                     className="block w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 border-0 transition-colors"

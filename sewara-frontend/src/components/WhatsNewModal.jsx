@@ -25,6 +25,7 @@ export default function WhatsNewModal({ open, items = [], onClose, onDismiss }) 
       title="Ada yang baru nih di Sewara"
       description={`${items.length} pembaruan terbaru`}
       contentClassName="!px-0"
+      hideClose
       footer={
         <>
           <label className="mr-auto inline-flex cursor-pointer select-none items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
