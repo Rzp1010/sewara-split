@@ -15,6 +15,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const boxRef = useRef(null);
+  const inputRef = useRef(null);
   // Snapshot jumlah belum dibaca saat panel dibuka; badge induk langsung
   // dinolkan sesudah dibaca, jadi sekat tidak boleh ikut berubah.
   const [sekatDari] = useState(belumDibaca);
@@ -91,6 +92,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
     try {
       const baru = await kirimChat({ trxId: trx.id, pesan: teks });
       setIsi("");
+      if (inputRef.current) inputRef.current.style.height = "";
       setError("");
       if (baru) setPesan((p) => (p.some((m) => m.id === baru.id) ? p : [...p, baru]));
     } catch (err) {
@@ -110,7 +112,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
             <aside
               role="dialog"
               aria-label={`Chat ${trx.no_invoice}`}
-              className="fixed right-0 top-0 z-[9999] flex h-full w-full max-w-[380px] flex-col overflow-hidden border-l border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
+              className="ui-v2 fixed right-0 top-0 z-[9999] flex h-full w-full max-w-[380px] flex-col overflow-hidden border-l border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
             >
               <div className="flex items-start justify-between gap-2 border-b border-solid border-[var(--border-color)] px-4 py-3">
                 <div className="min-w-0">
@@ -185,6 +187,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
                 className="flex items-end gap-2 border-t border-solid border-[var(--border-color)] px-4 py-3"
               >
                 <textarea
+                  ref={inputRef}
                   value={isi}
                   onChange={(e) => setIsi(e.target.value)}
                   onKeyDown={(e) => {
@@ -193,16 +196,36 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
                       kirim(e);
                     }
                   }}
-                  rows={2}
+                  onInput={(e) => {
+                    // Auto-grow sampai max-h (96px) lalu scroll.
+                    const el = e.currentTarget;
+                    el.style.height = "auto";
+                    el.style.height = Math.min(el.scrollHeight, 96) + "px";
+                  }}
+                  rows={1}
                   placeholder="Tulis catatan untuk CS lain…"
-                  className="flex-1 resize-none rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--ui-blue)]/40"
+                  className="flex-1 resize-none overflow-y-auto rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-[13px] leading-snug text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--ui-blue)]/40"
                 />
                 <button
                   type="submit"
                   disabled={busy || !isi.trim()}
-                  className={`${BTN_PRIMARY} shrink-0`}
+                  aria-label="Kirim pesan"
+                  title="Kirim pesan"
+                  className={`${BTN_PRIMARY} ui-button--icon ui-button--control shrink-0`}
                 >
-                  {busy ? "…" : "Kirim"}
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M22 2 11 13" />
+                    <path d="M22 2 15 22l-4-9-9-4 20-7Z" />
+                  </svg>
                 </button>
               </form>
             </aside>
