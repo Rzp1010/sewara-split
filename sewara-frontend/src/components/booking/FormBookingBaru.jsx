@@ -1181,7 +1181,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
 
 
   return (
-    <div className={`${mode === "modal" ? "ui-v2 booking-modal-form" : "ui-booking-scope"} ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
+    <div className={`${mode === "modal" ? "ui-v2 ui-booking-scope booking-modal-form" : "ui-booking-scope"} ${mode === "modal" ? "min-h-0 w-full" : "w-full"}`}>
       {mode === "page" && <h2 className="mb-5 text-xl font-bold tracking-tight text-[var(--text-primary)]">Buat booking</h2>}
       <div className={`w-full overflow-hidden bg-[var(--bg-surface)] px-4 md:px-6 ${mode === "modal" ? "mx-auto max-w-[600px] rounded-[14px]" : "rounded-[14px] border border-[var(--border-color)]"}`}>
           <section className="border-b border-[var(--border-color)] py-5">
