@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, updateInventory, getTransactions, getTransactionsSelesai, getTransactionsBelumSelesai, getTransactionById, getTransactionItemsBulk, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar, getChatUnread } from "@/lib/db";
+import { getSetting, getInventory, updateInventory, getTransactions, getTransactionById, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {
@@ -59,16 +59,15 @@ const ChatPanelTransaksi = dynamic(
 
 import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "./constants";
 import { fmtYMD, buatLog, formatJam, statusBadge } from "./utils";
+import { useStatusData } from "./hooks/useStatusData";
+import { useChatBadge } from "./hooks/useChatBadge";
+import { useBoardScroll } from "./hooks/useBoardScroll";
 import KartuTrx from "@/components/status/KartuTrx";
 
 export default function StatusPage() {
   const { notify, confirm: konfirm, confirmChoice } = useNotify();
-  const [trx, setTrx] = useState([]);
-  const [selesai, setSelesai] = useState([]);
-  const [belumSelesai, setBelumSelesai] = useState([]);
   const [refresh, setRefresh] = useState(0);
   const [bookingBaruOpen, setBookingBaruOpen] = useState(false);
-  const [loadingAktif, setLoadingAktif] = useState(false);
   const { data: cachedTransactions, refetch: refetchTransactions } =
     useTransactionsAktif();
   const [dragId, setDragId] = useState(null);
@@ -90,6 +89,33 @@ export default function StatusPage() {
   const [sembunyikanRiwayat, setSembunyikanRiwayat] = useState(false);
   const [toolbarPopover, setToolbarPopover] = useState(null);
   const toolbarRef = useRef(null);
+
+  const {
+    trx,
+    selesai,
+    belumSelesai,
+    loadingAktif,
+    setLoadingAktif,
+    rentang: rentangKanban,
+  } = useStatusData({
+    refresh,
+    rentangKunci,
+    kustomMulai,
+    kustomAkhir,
+    cachedTransactions,
+    refetchTransactions,
+  });
+  const { chatBadge, nolkanBadge } = useChatBadge();
+  const { boardMode, boardRef, boardScrollState, scrollBoard } = useBoardScroll(
+    {
+      refresh,
+      cariQ,
+      rentangKunci,
+      kustomMulai,
+      kustomAkhir,
+      sembunyikanRiwayat,
+    },
+  );
   useEffect(() => {
     const tutupPopover = (e) => {
       if (e.key === "Escape") setToolbarPopover(null);
@@ -165,16 +191,10 @@ export default function StatusPage() {
   const [userId, setUserId] = useState("");
   // Chat internal: thread kartu + angka belum dibaca per transaksi.
   const [chatTrx, setChatTrx] = useState(null);
-  const [chatBadge, setChatBadge] = useState({ room: 0, perTrx: {}, total: 0 });
   const [kondisiModal, setKondisiModal] = useState(null);
   const [snModal, setSnModal] = useState(null);
   const [editBayarIdx, setEditBayarIdx] = useState(null);
-  const [boardScrollState, setBoardScrollState] = useState({
-    left: true,
-    right: false,
-  });
   const [submenuOpen, setSubmenuOpen] = useState(false);
-  const boardRef = useRef(null);
 
   useEffect(() => {
     const updateSubmenuState = () => {
@@ -194,122 +214,6 @@ export default function StatusPage() {
     });
     return () => observer.disconnect();
   }, []);
-
-  // Rentang periode simetris: ±N hari kalender mengelilingi hari ini.
-  // Dipakai konsisten oleh board aktif (cocokDenganRentang) dan kolom
-  // Selesai/Belum Selesai (keduanya menyaring waktu_ambil_rencana).
-  const rentangTanggal = (kunci) => {
-    const hariGeser = (hari) => {
-      const kini = new Date();
-      return new Date(
-        kini.getFullYear(),
-        kini.getMonth(),
-        kini.getDate() + hari,
-        0,
-        0,
-        0,
-        0,
-      );
-    };
-    const akhirHari = (d) =>
-      new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
-    if (kunci === "hari_ini") {
-      const hariIni = hariGeser(0);
-      return { mulai: hariIni, akhir: akhirHari(hariIni) };
-    }
-    const jangkauan = { "3_hari": 3, "7_hari": 7, "30_hari": 30 }[kunci];
-    if (jangkauan)
-      return {
-        mulai: hariGeser(-jangkauan),
-        akhir: akhirHari(hariGeser(jangkauan)),
-      };
-    if (kunci === "kustom") {
-      return {
-        mulai: kustomMulai ? new Date(`${kustomMulai}T00:00:00`) : null,
-        akhir: kustomAkhir ? new Date(`${kustomAkhir}T23:59:59.999`) : null,
-      };
-    }
-    return null;
-  };
-
-  const lengkapiItems = async (list) => {
-    const transactions = (list || []).map((tx) => ({ ...tx }));
-    if (!transactions.length) return transactions;
-    const itemsMap = await getTransactionItemsBulk(transactions.map((tx) => tx.id));
-    transactions.forEach((tx) => {
-      const items = itemsMap[tx.id] || [];
-      if (items.length > 0) {
-        tx.items = items.map((item) => ({
-          qty: item.qty,
-          nama: item.item_name,
-          harga: item.unit_price,
-          subtotal: item.subtotal,
-          inventory_id: item.inventory_id,
-          sn: item.serial_number || "",
-          ref: { nama: item.item_name, jenis: item.item_type || "satuan", id: item.inventory_id },
-        }));
-      }
-    });
-    return transactions;
-  };
-
-  const muatAktif = useCallback(async () => {
-    setLoadingAktif(true);
-    try {
-      const t = cachedTransactions || (await refetchTransactions());
-      const transactions = await lengkapiItems(t);
-      setTrx(transactions);
-    } catch (err) {
-      console.error("[Status] muatAktif error:", err);
-    } finally {
-      setLoadingAktif(false);
-    }
-  }, [cachedTransactions, refetchTransactions]);
-
-  const muatSelesai = useCallback(async () => {
-    const r = rentangTanggal(rentangKunci);
-    const mulaiISO = r?.mulai?.toISOString();
-    const akhirISO = r?.akhir?.toISOString();
-    const [t, b] = await Promise.all([
-      r
-        ? getTransactionsSelesai(mulaiISO, akhirISO)
-        : getTransactionsSelesai(null, null),
-      r
-        ? getTransactionsBelumSelesai(mulaiISO, akhirISO)
-        : getTransactionsBelumSelesai(null, null),
-    ]);
-    try {
-      const [selesaiLengkap, belumSelesaiLengkap] = await Promise.all([
-        lengkapiItems(t),
-        lengkapiItems(b),
-      ]);
-      setSelesai(selesaiLengkap);
-      setBelumSelesai(belumSelesaiLengkap);
-    } catch (err) {
-      console.error("[Status] muatSelesai items error:", err);
-      setSelesai(t);
-      setBelumSelesai(b);
-    }
-  }, [rentangKunci, kustomMulai, kustomAkhir]);
-
-  useEffect(() => {
-    (async () => {
-      // Fetch active and history in parallel (2x faster than serial)
-      await Promise.all([muatAktif(), muatSelesai()]);
-    })();
-  }, [refresh, muatAktif, muatSelesai]);
-
-  // ponytail: interval hanya refresh board aktif (cache hook handle TTL);
-  // riwayat dimuat ulang saat mount, rentang, atau settingChanged saja.
-  // Kalau butuh near-realtime penuh, upgrade ke Supabase Realtime postgres_changes.
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      muatAktif();
-    }, 60000);
-    return () => window.clearInterval(interval);
-  }, [muatAktif]);
-
   function toggleSembunyikanRiwayat() {
     setSembunyikanRiwayat((val) => !val);
   }
@@ -341,86 +245,18 @@ export default function StatusPage() {
 
   // Chat: angka belum dibaca per transaksi (badge kartu). Fail-soft kalau
   // endpoint belum ada di backend yang sedang dipakai.
-  useEffect(() => {
-    let hidup = true;
-    const muat = async () => {
-      const data = await getChatUnread();
-      if (hidup) setChatBadge(data);
-    };
-    muat();
-    const timer = setInterval(muat, 60000);
-    const saatFokus = () => muat();
-    window.addEventListener("focus", saatFokus);
-    return () => {
-      hidup = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", saatFokus);
-    };
-  }, []);
-
   const bukaChat = (t) => setChatTrx(t);
-
-  // Badge kartu: nol-kan hitungan transaksi yang sudah dibaca.
-  const onChatRead = useCallback((trxId) => {
-    setChatBadge((b) => {
-      const perTrx = { ...(b.perTrx || {}) };
-      const sisa = perTrx[trxId] || 0;
-      delete perTrx[trxId];
-      return { ...b, perTrx, total: Math.max(0, (b.total || 0) - sisa) };
-    });
-  }, []);
+  const onChatRead = nolkanBadge;
 
   const batasJam = parseInt(getSetting("notif_jam", "2"));
-  const boardMode = getSetting("board_mode", "scroll");
   // now ikut siklus data (trx) — klasifikasi mendekati/telat segar tiap muatAktif.
   const now = useMemo(
     () => new Date(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [trx],
   );
-  const updateBoardScrollState = useCallback(() => {
-    const board = boardRef.current;
-    if (!board) return;
-    const maxScroll = board.scrollWidth - board.clientWidth;
-    setBoardScrollState((prev) => {
-      const next = {
-        left: board.scrollLeft <= 1,
-        right: maxScroll <= 1 || board.scrollLeft >= maxScroll - 1,
-      };
-      return prev.left === next.left && prev.right === next.right ? prev : next;
-    });
-  }, []);
-  const scrollBoard = (amount) => {
-    boardRef.current?.scrollBy({ left: amount, behavior: "smooth" });
-  };
-  useEffect(() => {
-    if (boardMode !== "scroll") return;
-    const board = boardRef.current;
-    if (!board) return;
-    updateBoardScrollState();
-    board.addEventListener("scroll", updateBoardScrollState, { passive: true });
-    window.addEventListener("resize", updateBoardScrollState);
-    return () => {
-      board.removeEventListener("scroll", updateBoardScrollState);
-      window.removeEventListener("resize", updateBoardScrollState);
-    };
-  }, [
-    boardMode,
-    updateBoardScrollState,
-    refresh,
-    cariQ,
-    rentangKunci,
-    kustomMulai,
-    kustomAkhir,
-    sembunyikanRiwayat,
-  ]);
 
   const queryKanban = cariQ.trim().toLowerCase();
-  const rentangKanban = useMemo(
-    () => rentangTanggal(rentangKunci),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rentangKunci, kustomMulai, kustomAkhir],
-  );
   const cocokDenganRentang = (t) => {
     if (!rentangKanban) return true;
     if (!t.waktu_ambil_rencana) return false;

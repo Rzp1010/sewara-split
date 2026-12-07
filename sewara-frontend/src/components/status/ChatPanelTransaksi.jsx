@@ -176,7 +176,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
               >
                 <textarea
                   value={isi}
-                  onChange={(e) => setChatIsi(e.target.value)}
+                  onChange={(e) => setIsi(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
