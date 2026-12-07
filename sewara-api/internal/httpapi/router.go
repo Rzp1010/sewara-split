@@ -114,6 +114,13 @@ func New(cfg config.Config, log *slog.Logger, database *db.DB, store *storage.St
 	mux.HandleFunc("POST /api/chat/read", s.requireAuth(s.handleChatRead))
 	mux.HandleFunc("DELETE /api/chat/{id}", s.requireAuth(s.handleChatDelete))
 
+	// Changelog aplikasi (global, lintas tenant). GET untuk semua user; /admin
+	// khusus superadmin. Pola ServeMux eksak, jadi /api/changelog/admin tidak
+	// bentrok dengan /api/changelog.
+	mux.HandleFunc("GET /api/changelog", s.requireAuth(s.handleChangelogGet))
+	mux.HandleFunc("GET /api/changelog/admin", s.requireAuth(s.handleChangelogAdminGet))
+	mux.HandleFunc("PUT /api/changelog/admin", s.requireAuth(s.handleChangelogAdminPut))
+
 	// Logs. `GET /api/logs/login` tidak bentrok dengan `GET /api/logs`:
 	// ServeMux mencocokkan pola tanpa trailing slash secara eksak.
 	mux.HandleFunc("GET /api/logs", s.requireAuth(s.handleLogsGet))
