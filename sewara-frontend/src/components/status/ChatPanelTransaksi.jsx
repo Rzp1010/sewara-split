@@ -37,7 +37,15 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
       try {
         const data = await getChatMessages({ trxId: trx.id, limit: 200 });
         if (!hidup) return;
-        setPesan(data);
+        // Gabung by id: pesan yang baru dikirim (belum masuk snapshot poll)
+        // tidak terhapus saat respons poll telat datang.
+        setPesan((prev) => {
+          const ada = new Set(data.map((m) => m.id));
+          const ekstra = prev.filter((m) => !ada.has(m.id));
+          // ponytail: ekstra selalu pesan terbaru (kirim lokal); dgn >200 pesan
+          // window bisa memotong yang lama. Naikkan limit kalau perlu.
+          return ekstra.length ? [...data, ...ekstra] : data;
+        });
         setError("");
       } catch (e) {
         if (hidup) setError(e.message || "Gagal memuat chat");
@@ -53,11 +61,14 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
     };
   }, [trx.id]);
 
+  // Tandai baca saat panel dibuka DAN setiap pesan terbaru berubah, supaya
+  // pesan yang masuk selagi panel terbuka ikut memadamkan badge induk.
+  const lastId = pesan.length ? pesan[pesan.length - 1].id : null;
   useEffect(() => {
     tandaiChatDibaca({ trxId: trx.id })
       .then(() => onRead?.(trx.id))
       .catch(() => {});
-  }, [trx.id, onRead]);
+  }, [trx.id, lastId, onRead]);
 
   useEffect(() => {
     const saatTombol = (e) => {
@@ -81,7 +92,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
       const baru = await kirimChat({ trxId: trx.id, pesan: teks });
       setIsi("");
       setError("");
-      if (baru) setPesan((p) => [...p, baru]);
+      if (baru) setPesan((p) => (p.some((m) => m.id === baru.id) ? p : [...p, baru]));
     } catch (err) {
       setError(err.message || "Gagal mengirim pesan");
     } finally {
@@ -130,7 +141,6 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
                   <div className="flex flex-col gap-2">
                     {pesan.map((m, index) => {
                       const sendiri = Boolean(userId) && m.authorId === userId;
-                      const sekatIndex = sekatIndex;
                       return (
                         <div key={m.id}>
                           {sekatIndex >= 0 && index === sekatIndex && (

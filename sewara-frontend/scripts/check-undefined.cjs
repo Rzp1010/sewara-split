@@ -48,11 +48,28 @@ for (const f of files) {
           if (p.parentPath.isJSXOpeningElement() || p.parentPath.isJSXClosingElement()) return;
           bad.push(`${p.node.name} @ ${p.node.loc.start.line}`);
         },
+        // `const x = x;` / `let a = a;` -> TDZ saat render (kelas bug hasil
+        // rename: nilai lama & baru jadi nama yang sama).
+        VariableDeclarator(p) {
+          const id = p.node.id;
+          if (id.type !== "Identifier") return;
+          const name = id.name;
+          const binding = p.scope.getBinding(name);
+          let selfRef = false;
+          const cek = (q) => {
+            if (q.node.name === name && q.scope.getBinding(name) === binding)
+              selfRef = true;
+          };
+          const initPath = p.get("init");
+          if (initPath.node && initPath.node.type === "Identifier") cek(initPath);
+          else initPath.traverse({ ReferencedIdentifier: cek });
+          if (selfRef) bad.push(`SELF-REF ${name} @ ${p.node.loc.start.line}`);
+        },
       });
     },
   });
   total += bad.length;
-  console.log(bad.length ? "UNDEFINED " + f : "ok        " + f, bad.join(", "));
+  console.log(bad.length ? "ISSUE     " + f : "ok        " + f, bad.join(", "));
 }
 console.log("total undefined:", total);
 process.exitCode = total ? 1 : 0;
