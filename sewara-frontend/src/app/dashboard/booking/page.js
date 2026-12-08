@@ -124,31 +124,7 @@ export default function BookingPage() {
   }, []);
 
 
-  const refKolomKiri = useRef(null);
-  const [tinggiJadwal, setTinggiJadwal] = useState(null);
-
-  useEffect(() => {
-    const hitung = () => {
-      // Di layar kecil (<900px) kolom jadwal turun ke bawah — biarkan tinggi alami (tidak dikunci)
-      if (window.innerWidth < 900) {
-        setTinggiJadwal(null);
-        return;
-      }
-      // scrollHeight = tinggi isi natural kolom form (bukan tinggi baris grid yang ikut stretch)
-      if (refKolomKiri.current)
-        setTinggiJadwal(refKolomKiri.current.scrollHeight);
-    };
-    hitung();
-    window.addEventListener("resize", hitung);
-    const h = () => setTimeout(hitung, 0);
-    window.addEventListener("dataChanged", h);
-    window.addEventListener("settingChanged", h);
-    return () => {
-      window.removeEventListener("resize", hitung);
-      window.removeEventListener("dataChanged", h);
-      window.removeEventListener("settingChanged", h);
-    };
-  }, []);
+  
 
 
   // Daftar jadwal aktif sidebar — filter+sort per render mahal saat trx besar.
@@ -307,8 +283,8 @@ export default function BookingPage() {
           </button>
         </div>
       )}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div ref={refKolomKiri} className="lg:col-span-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
           <FormBookingBaru
             mode="page"
             daftarAktif={trx}
@@ -320,8 +296,7 @@ export default function BookingPage() {
         </div>
 
         <div
-          className="ui-booking-schedule lg:col-span-2"
-          style={{ minHeight: 0, height: tinggiJadwal || undefined }}
+          className="ui-booking-schedule lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)] lg:self-start"
         >
           <div className="ui-booking-schedule__body">
             <div className="ui-booking-schedule__header">
