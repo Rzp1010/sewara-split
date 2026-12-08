@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 
 // Modal "Apa yang baru" — mengikuti prototipe: daftar pembaruan berbentuk
-// accordion (judul diklik untuk membuka "Cara pakai" + "Detail yang berubah"),
+// accordion (judul diklik untuk membuka "Detail yang berubah" lalu "Cara pakai"),
 // footer dengan centang "Jangan tampilkan lagi" + tombol "Mengerti".
 //
 // Sumber data = API (dikelola superadmin). Kontrol "Mengerti":
@@ -83,17 +83,7 @@ export default function WhatsNewModal({ open, items = [], onClose, onDismiss }) 
                 </span>
               </button>
               {isOpen && (
-                <div className="flex flex-col gap-3 pb-4 pl-[46px] pr-3 pt-0.5">
-                  {it.cara_pakai && (
-                    <div className="flex flex-col gap-1.5">
-                      <div className="text-[10.5px] font-semibold uppercase tracking-[.4px] text-[var(--text-muted)]">
-                        Cara pakai
-                      </div>
-                      <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                        {it.cara_pakai}
-                      </div>
-                    </div>
-                  )}
+                <div className="flex flex-col gap-3 pb-4 pl-3 pr-3 pt-0.5">
                   {it.detail && (
                     <div className="flex flex-col gap-1.5">
                       <div className="text-[10.5px] font-semibold uppercase tracking-[.4px] text-[var(--text-muted)]">
@@ -101,6 +91,16 @@ export default function WhatsNewModal({ open, items = [], onClose, onDismiss }) 
                       </div>
                       <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
                         {it.detail}
+                      </div>
+                    </div>
+                  )}
+                  {it.cara_pakai && (
+                    <div className="flex flex-col gap-1.5">
+                      <div className="text-[10.5px] font-semibold uppercase tracking-[.4px] text-[var(--text-muted)]">
+                        Cara pakai
+                      </div>
+                      <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                        {it.cara_pakai}
                       </div>
                     </div>
                   )}
