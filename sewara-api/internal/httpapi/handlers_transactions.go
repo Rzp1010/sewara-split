@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -362,6 +363,51 @@ func (s *Server) handleTransactionsDetailGet(w http.ResponseWriter, r *http.Requ
 }
 
 // handleTransactionsDetailPatch mengubah field parent transaksi (items/payments tidak disentuh).
+func diskonTersimpan(raw json.RawMessage) float64 {
+	var diskon struct {
+		Total float64 `json:"totalDiskon"`
+	}
+	if err := json.Unmarshal(raw, &diskon); err != nil {
+		return 0
+	}
+	return diskon.Total
+}
+
+func nilaiFinansialBerubah(body map[string]any, tersimpan *db.TransactionDetail) bool {
+	if biaya, ok := body["biaya"].(float64); ok && biaya != tersimpan.Biaya {
+		return true
+	}
+	if totalAkhir, ok := body["total_akhir"].(float64); ok && totalAkhir != tersimpan.TotalAkhir {
+		return true
+	}
+	if diskon, ok := body["diskon"]; ok {
+		kirim, err := json.Marshal(diskon)
+		if err != nil || !jsonEqual(kirim, tersimpan.Diskon) {
+			return true
+		}
+	}
+	return false
+}
+
+func jsonEqual(a, b []byte) bool {
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
+		return string(a) == string(b)
+	}
+	return reflect.DeepEqual(va, vb)
+}
+
+func perluKonfirmasiPerubahanFinansial(body map[string]any, tersimpan *db.TransactionDetail) bool {
+	adaPembayaran := tersimpan.TotalAkhir <= 0 && diskonTersimpan(tersimpan.Diskon) > 0
+	for _, pembayaran := range tersimpan.Payments {
+		if pembayaran.Amount > 0 {
+			adaPembayaran = true
+			break
+		}
+	}
+	return adaPembayaran && nilaiFinansialBerubah(body, tersimpan)
+}
+
 func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Request, me db.Identity) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -382,10 +428,29 @@ func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Re
 	delete(body, "updated_at")
 	delete(body, "user_id")
 	delete(body, "id")
+	konfirmasiPerubahanTotal, _ := body["konfirmasi_perubahan_total"].(bool)
+	delete(body, "konfirmasi_perubahan_total")
 
 	if len(body) == 0 {
 		writeValidationError(w, "Tidak ada perubahan.", nil)
 		return
+	}
+
+	if body["biaya"] != nil || body["total_akhir"] != nil || body["diskon"] != nil {
+		detail, err := s.db.GetTransactionDetail(r.Context(), me.UserID, id)
+		if err != nil {
+			s.log.Error("gagal membaca transaksi untuk guard finansial", "err", err, "id", id)
+			writeError(w, http.StatusInternalServerError, CodeInternalError, "Terjadi kesalahan server. Coba lagi.")
+			return
+		}
+		if detail == nil {
+			writeError(w, http.StatusNotFound, CodeNotFound, "Transaction not found")
+			return
+		}
+		if perluKonfirmasiPerubahanFinansial(body, detail) && !konfirmasiPerubahanTotal {
+			writeValidationError(w, "Transaksi sudah memiliki pembayaran. Konfirmasi perubahan total diperlukan.", nil)
+			return
+		}
 	}
 
 	if status, ok := body["status"].(string); ok && status != "" {

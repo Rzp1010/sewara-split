@@ -227,6 +227,16 @@ export const api = {
       apiRequest('/api/chat/read', { method: 'POST', body: JSON.stringify(data || {}) }),
   },
 
+  changelog: {
+    publik: () => apiRequest('/api/changelog'),
+    admin: () => apiRequest('/api/changelog/admin'),
+    simpan: (items) =>
+      apiRequest('/api/changelog/admin', {
+        method: 'PUT',
+        body: JSON.stringify({ items }),
+      }),
+  },
+
   dashboard: {
     getStats: (params) => apiRequest(`/api/dashboard${qs(params)}`),
     getManajemen: () => apiRequest('/api/dashboard/manajemen'),

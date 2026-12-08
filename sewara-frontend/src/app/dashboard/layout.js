@@ -11,6 +11,7 @@ import NotificationProvider, {
 import ThemeProvider from "@/components/ThemeProvider";
 import { api } from "@/lib/api-client";
 import { getFITUR } from "@/lib/features";
+import WhatsNewModal from "@/components/WhatsNewModal";
 // Full Tailwind migration in progress
 import {
   roleBolehAkses,
@@ -266,6 +267,7 @@ const MENU_GRUP = [
       },
       { href: "/dashboard/tracking", label: "Tracking Alat", icon: I.search },
       { href: "/dashboard/manajemen", label: "Manajemen", icon: I.users },
+      { href: "/dashboard/changelog", label: "Apa yang Baru", icon: I.file },
     ],
   },
   {
@@ -341,6 +343,10 @@ function SidebarContent({ children }) {
   const [userRole, setUserRole] = useState("");
   const [userActive, setUserActive] = useState(true);
   const [profilHilang, setProfilHilang] = useState(false);
+  const [userId, setUserId] = useState("");
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [whatsNewItems, setWhatsNewItems] = useState([]);
+  const [whatsNewSig, setWhatsNewSig] = useState("");
   const [autoLogoutMin, setAutoLogoutMin] = useState(15);
   /* Grup terbuka saat mount mengikuti pathname (deep-link), default Operasional.
      Setelah mount: klik icon = pin (toggle), hover icon = flyout buka sementara.
@@ -377,6 +383,26 @@ function SidebarContent({ children }) {
         setUserRole(user.role || "");
         setUserActive(user.is_active !== false);
         setProfilHilang(!user.role);
+        setUserId(user.id || "");
+
+        // "Apa yang baru": ambil daftar pembaruan dari server. Modal tampil
+        // sekali per "sidik" (updated_at terbaru di antara item yang tayang)
+        // per user, sampai user klik "Jangan tampilkan lagi". Superadmin ubah
+        // isi -> sidik naik -> muncul lagi otomatis.
+        try {
+          const cl = await api.changelog.publik();
+          const items = cl?.items || [];
+          const sig = cl?.sig || "";
+          setWhatsNewItems(items);
+          setWhatsNewSig(sig);
+          if (
+            items.length &&
+            sig &&
+            localStorage.getItem(`sewara_whatsnew:${user.id || "anon"}`) !== sig
+          ) {
+            setWhatsNewOpen(true);
+          }
+        } catch {}
 
         // auto_logout_minutes = setting tenant, ambil best-effort
         try {
@@ -484,6 +510,19 @@ function SidebarContent({ children }) {
       window.location.href = "/";
     }
   }
+
+  // Tutup biasa = sementara (muncul lagi saat buka berikutnya).
+  const tutupWhatsNewSementara = () => setWhatsNewOpen(false);
+  // "Jangan tampilkan lagi" = simpan sidik ini untuk user ini.
+  const dismissWhatsNew = () => {
+    try {
+      localStorage.setItem(
+        `sewara_whatsnew:${userId || "anon"}`,
+        whatsNewSig,
+      );
+    } catch {}
+    setWhatsNewOpen(false);
+  };
 
   if (!mounted) return null;
 
@@ -788,6 +827,12 @@ function SidebarContent({ children }) {
           </div>
         )}
       </main>
+      <WhatsNewModal
+        open={whatsNewOpen}
+        items={whatsNewItems}
+        onClose={tutupWhatsNewSementara}
+        onDismiss={dismissWhatsNew}
+      />
     </>
   );
 }

@@ -107,8 +107,8 @@ export function TabelItem({ data }) {
         {(data.items || []).map((item, idx) => (
           <tr key={idx}>
             <td className="px-2.5 py-2 align-top">
-              {item.ref?.nama ?? "(barang tidak ditemukan)"}
-              {item.ref?.jenis === "satuan" ? (
+              {item.ref?.nama ?? item.item_name ?? "(barang tidak ditemukan)"}
+              {item.custom ? null : item.ref?.jenis === "satuan" ? (
                 <span> ({item.sn})</span>
               ) : (
                 <span>
@@ -300,7 +300,7 @@ export function FieldBaris({ fkey, data, ctx }) {
             <td className="w-[35%] py-0.5 align-top">Status Bayar</td>
             <td className="w-[5%] py-0.5 align-top">:</td>
             <td className="py-0.5 align-top">
-              <BadgeStatus status={ctx.pay.status} />
+              <BadgeStatus status={ctx.pay.label} />
             </td>
           </tr>
         </tbody>

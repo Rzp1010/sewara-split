@@ -48,9 +48,14 @@ func (d *DB) InsertChatMessage(ctx context.Context, userID string, trxID *int64,
 }
 
 func (d *DB) DeleteChatMessage(ctx context.Context, userID, role, id string) error {
-	err := d.InTenant(ctx, userID, func(q Querier) error {
+	tenantID, err := d.TenantID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return d.InTenant(ctx, userID, func(q Querier) error {
 		var authorID string
-		err := q.QueryRow(ctx, `SELECT author_id::text FROM chat_messages WHERE id=$1::uuid`, id).Scan(&authorID)
+		// Filter tenant eksplisit, bukan hanya bergantung RLS.
+		err := q.QueryRow(ctx, `SELECT author_id::text FROM chat_messages WHERE id=$1::uuid AND user_id=$2::uuid`, id, tenantID).Scan(&authorID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -61,10 +66,9 @@ func (d *DB) DeleteChatMessage(ctx context.Context, userID, role, id string) err
 		if authorID != userID && role != "owner" && role != "superadmin" {
 			return errors.New("forbidden")
 		}
-		_, err = q.Exec(ctx, `DELETE FROM chat_messages WHERE id=$1::uuid`, id)
+		_, err = q.Exec(ctx, `DELETE FROM chat_messages WHERE id=$1::uuid AND user_id=$2::uuid`, id, tenantID)
 		return err
 	})
-	return err
 }
 
 func (d *DB) ChatUnread(ctx context.Context, userID string) (map[string]any, error) {

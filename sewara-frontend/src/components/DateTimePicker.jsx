@@ -50,6 +50,7 @@ export default function DateTimePicker({
   filterTime,
   showTime = true,
   className = "",
+  inputClassName = "",
 }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => {
@@ -208,7 +209,7 @@ export default function DateTimePicker({
         value={teks}
         placeholder={placeholder}
         onClick={buka}
-        className="w-full cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition focus:border-[#7181E0] focus:ring-2 focus:ring-[#7181E0]/20"
+        className={`w-full cursor-pointer rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none transition focus:border-[#7181E0] focus:ring-2 focus:ring-[#7181E0]/20 ${inputClassName}`}
       />
       {open && (
         <div
