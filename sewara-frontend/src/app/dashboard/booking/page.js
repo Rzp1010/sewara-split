@@ -23,6 +23,7 @@ import LoadingOverlay from "@/components/LoadingOverlay";
 import BatalBookingModal from "@/components/BatalBookingModal";
 import FormBookingBaru from "@/components/booking/FormBookingBaru";
 import ModalEditTransaksi from "@/components/booking/ModalEditTransaksi";
+import PencarianAdaptif from "@/components/ui/PencarianAdaptif";
 
 import { bangunIndeks, snsRujukLainIdx } from "@/lib/booking/helpers";
 
@@ -301,14 +302,12 @@ export default function BookingPage() {
           <div className="ui-booking-schedule__body">
             <div className="ui-booking-schedule__header">
               <div className="ui-booking-schedule__header-row">
-                <h3 className="ui-booking-schedule__title">Jadwal aktif <span className="ui-booking-schedule__count">{jadwalAktif.total}</span></h3>
-                <input
-                value={cariJadwal}
-                onChange={(e) => setCariJadwal(e.target.value)}
-                placeholder="Cari penyewa"
-                aria-label="Cari jadwal aktif berdasarkan penyewa"
-                className="ui-control ui-booking-schedule__search"
-              />
+                <h3 className="ui-booking-schedule__title whitespace-nowrap">Jadwal aktif <span className="ui-booking-schedule__count">{jadwalAktif.total}</span></h3>
+                <PencarianAdaptif
+                  value={cariJadwal}
+                  onChange={setCariJadwal}
+                  placeholder="Cari penyewa"
+                />
               </div>
             </div>
             <div className="ui-booking-schedule__list">

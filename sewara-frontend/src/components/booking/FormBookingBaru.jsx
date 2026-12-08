@@ -1551,6 +1551,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                                 );
                               })}
                           </>
+                        ) : c.custom ? (
+                          "Custom"
                         ) : (c.assignedSNs || []).length > 0 ? (
                           <div className="flex flex-col gap-0.5">
                             {c.assignedSNs.map((a, ai) => (
