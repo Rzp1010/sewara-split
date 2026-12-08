@@ -296,7 +296,7 @@ export default function BookingPage() {
         </div>
 
         <div
-          className="ui-booking-schedule lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)] lg:self-start"
+          className="ui-booking-scope ui-booking-schedule lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)] lg:self-start"
         >
           <div className="ui-booking-schedule__body">
             <div className="ui-booking-schedule__header">
