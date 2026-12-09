@@ -413,6 +413,14 @@ try {
     $statOK = $r.Status -eq 200 -and $props.Count -eq 3 -and ($props -contains 'status') -and ($props -contains 'total_akhir')
     Add-Hasil 'G1: GET kolom=statistik -> 3 kolom' ([int]$statOK) 1 "HTTP=$($r.Status) keys=$($props -join ',')"
 
+    # kolom=kartu -> memuat waktu_kembali_aktual (dipakai board Belum Selesai untuk
+    # tombol "Paksa selesai"; regresi di sini membuat tombol tak pernah muncul).
+    $r = Invoke-Api 'GET' '/api/transactions?kolom=kartu&limit=1' $cookieA $null
+    $rows = @(($r.Body | ConvertFrom-Json).data.transactions)
+    $props = @($rows[0].PSObject.Properties.Name)
+    $kartuOK = $r.Status -eq 200 -and ($props -contains 'waktu_kembali_aktual')
+    Add-Hasil 'G1: GET kolom=kartu -> memuat waktu_kembali_aktual' ([int]$kartuOK) 1 "HTTP=$($r.Status) keys=$($props -join ',')"
+
     # ids -> hanya id yang diminta
     $r = Invoke-Api 'GET' "/api/transactions?ids=$txID2" $cookieA $null
     $rows = @(($r.Body | ConvertFrom-Json).data.transactions)

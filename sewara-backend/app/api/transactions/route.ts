@@ -12,7 +12,7 @@ const KOLOM = {
   ringkas:
     'id,no_invoice,penyewa,status,total_akhir,biaya,denda,waktu_ambil_rencana,waktu_kembali_rencana,waktu_kembali_aktual',
   kartu:
-    'id,no_invoice,penyewa,hp_penyewa,alamat_penyewa,jaminan_sewa,status,items,waktu_ambil_rencana,waktu_kembali_rencana,durasi_teks,total_akhir,pembayaran,biaya,denda,diskon,dilayani_oleh,riwayatDilayani,printilan',
+    'id,no_invoice,penyewa,hp_penyewa,alamat_penyewa,jaminan_sewa,status,items,waktu_ambil_rencana,waktu_kembali_rencana,waktu_kembali_aktual,durasi_teks,total_akhir,pembayaran,biaya,denda,diskon,dilayani_oleh,riwayatDilayani,printilan',
   laporan:
     'id,no_invoice,penyewa,hp_penyewa,alamat_penyewa,jaminan_sewa,status,waktu_kembali_rencana,waktu_kembali_aktual,biaya,denda,total_akhir,pembayaran,dp_hangus,dp_hangus_aturan,printilan',
   statistik: 'id,status,total_akhir',
