@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, updateInventory, getTransactions, getTransactionById, updateTransactions, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
+import { getSetting, getInventory, updateInventory, getTransactions, getTransactionById, updateTransactions, paksaSelesaiTransaksi, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {
@@ -361,6 +361,17 @@ export default function StatusPage() {
   );
 
   const boardBaru = getFITUR().boardBelumSelesai;
+
+  // Cermin konstanta backend masaTungguPaksaSelesai (handlers_transactions.go): 30 hari.
+  // Ubah keduanya bersamaan bila masa tunggu berubah.
+  const MASA_TUNGGU_PAKSA_MS = 30 * 24 * 60 * 60 * 1000;
+  // Tombol "Paksa selesai" hanya muncul saat owner/superadmin berhak DAN sudah siap:
+  // status Belum Selesai + mengendap >= 30 hari sejak waktu_kembali_aktual.
+  const siapPaksaSelesai = (t) =>
+    (userRole === ROLE_OWNER || userRole === ROLE_SUPERADMIN) &&
+    t.status === "Belum Selesai" &&
+    t.waktu_kembali_aktual &&
+    Date.now() - new Date(t.waktu_kembali_aktual).getTime() >= MASA_TUNGGU_PAKSA_MS;
 
   const kolomSumber = useMemo(
     () => ({
@@ -968,6 +979,21 @@ export default function StatusPage() {
     notify(`Pembayaran ${formatRupiah(jumlah)} dicatat.`);
   }
 
+  async function prosesPaksaSelesai(t) {
+    if (!siapPaksaSelesai(t)) return;
+    if (
+      !(await konfirm(
+        `Paksa selesai transaksi ${t.penyewa} (${t.no_invoice})?\n` +
+          "Status jadi Selesai. Data, pembayaran, dan riwayat tetap tersimpan.",
+      ))
+    )
+      return;
+    const hasil = await paksaSelesaiTransaksi(t.id);
+    if (!hasil) return;
+    setRefresh((r) => r + 1);
+    notify(`Transaksi ${t.no_invoice} dipaksa selesai.`);
+  }
+
   const bukaBayar = useCallback((trx) => {
     setBayarTrx(trx);
     setBayarJumlah("");
@@ -1000,6 +1026,7 @@ export default function StatusPage() {
       prosesAmbil,
       prosesKembali,
       prosesPerpanjang,
+      prosesPaksaSelesai,
       bukaChat,
     };
   });
@@ -1010,6 +1037,10 @@ export default function StatusPage() {
     [],
   );
   const onChat = useCallback((t) => aksiRef.current.bukaChat(t), []);
+  const onPaksaSelesai = useCallback(
+    (t) => aksiRef.current.prosesPaksaSelesai(t),
+    [],
+  );
 
   const bukaEditBayar = (bi) => {
     setEditBayarIdx(bi);
@@ -1291,6 +1322,8 @@ export default function StatusPage() {
                           onEdit={bukaEdit}
                           onInvoice={bukaInvoice}
                           onChat={onChat}
+                          onPaksaSelesai={onPaksaSelesai}
+                          paksaSiap={siapPaksaSelesai(t)}
                           onDragStart={handleDragStart}
                           onDragEnd={handleDragEnd}
                         />

@@ -519,3 +519,65 @@ func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Re
 	}
 	writeSuccess(w, http.StatusOK, map[string]any{"transaction": result})
 }
+
+// masaTungguPaksaSelesai adalah umur minimum transaksi "Belum Selesai" sebelum
+// boleh dipaksa selesai. Cermin di frontend (status/page.js) — ubah keduanya
+// bersamaan.
+const masaTungguPaksaSelesai = 30 * 24 * time.Hour
+
+// handleTransactionsPaksaSelesai menutup transaksi yang macet di board "Belum
+// Selesai" tanpa alur serah-terima: owner saja, hanya dari status "Belum Selesai",
+// dan hanya bila sudah mengendap >= masaTungguPaksaSelesai sejak kembali aktual.
+// Non-destruktif: data tetap utuh, hanya status yang berubah.
+func (s *Server) handleTransactionsPaksaSelesai(w http.ResponseWriter, r *http.Request, me db.Identity) {
+	if !isOwnerRole(me.Role) {
+		writeError(w, http.StatusForbidden, CodeForbidden, "Hanya owner yang boleh memaksa selesai transaksi.")
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeValidationError(w, "id transaksi tidak valid.", nil)
+		return
+	}
+
+	var body struct {
+		Catatan string `json:"catatan"`
+	}
+	// Body opsional (alasan paksa selesai); kegagalan decode diabaikan.
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body)
+
+	detail, err := s.db.GetTransactionDetail(r.Context(), me.UserID, id)
+	if err != nil {
+		s.log.Error("gagal membaca transaksi untuk paksa selesai", "err", err, "id", id)
+		writeError(w, http.StatusInternalServerError, CodeInternalError, "Terjadi kesalahan server. Coba lagi.")
+		return
+	}
+	if detail == nil {
+		writeError(w, http.StatusNotFound, CodeNotFound, "Transaction not found")
+		return
+	}
+	if detail.Status != "Belum Selesai" {
+		writeValidationError(w, "Hanya transaksi berstatus 'Belum Selesai' yang bisa dipaksa selesai.", nil)
+		return
+	}
+	if detail.WaktuKembaliAktual == nil {
+		writeValidationError(w, "Waktu kembali aktual transaksi belum tercatat, umur tidak bisa dipastikan.", nil)
+		return
+	}
+	if time.Since(*detail.WaktuKembaliAktual) < masaTungguPaksaSelesai {
+		writeValidationError(w, "Transaksi harus mengendap 30 hari di board Belum Selesai sebelum bisa dipaksa selesai.", nil)
+		return
+	}
+
+	hasil, err := s.db.PaksaSelesai(r.Context(), me.UserID, id, me.NamaLengkap, strings.TrimSpace(body.Catatan))
+	if err != nil {
+		s.log.Error("gagal memaksa selesai transaksi", "err", err, "id", id)
+		writeError(w, http.StatusInternalServerError, CodeInternalError, "Terjadi kesalahan server. Coba lagi.")
+		return
+	}
+	if hasil == nil {
+		writeError(w, http.StatusNotFound, CodeNotFound, "Transaction not found")
+		return
+	}
+	writeSuccess(w, http.StatusOK, map[string]any{"transaction": hasil})
+}

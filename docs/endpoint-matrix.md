@@ -66,6 +66,7 @@ Kategori:
 | /api/transaction-items | GET, POST | CRUD |
 | /api/transactions | GET, POST | CRUD |
 | /api/transactions/:id | GET, PATCH | CRUD |
+| /api/transactions/:id/paksa-selesai | POST | LOGIKA |
 | /api/webhooks/payment | POST | EKSTERNAL |
 
 ## Catatan urutan pengerjaan
@@ -138,6 +139,7 @@ skenario: `sewara-api/scripts/smoke-*.ps1`.
 | POST /api/transactions | `handlers_transactions.go` | 14 |
 | GET /api/transactions/{id} | `handlers_transactions.go` | (cakupan smoke-transactions) |
 | PATCH /api/transactions/{id} | `handlers_transactions.go` | (cakupan smoke-transactions) |
+| POST /api/transactions/{id}/paksa-selesai | `handlers_transactions.go` | (cakupan smoke-transactions) |
 | GET /api/transaction-items | `handlers_transaction_items.go` | 20 |
 | POST /api/transaction-items | `handlers_transaction_items.go` | 20 |
 | GET /api/chat | `handlers_chat.go` | smoke-chat |
@@ -259,6 +261,7 @@ kini melaporkan **47 path / 68 metode** tanpa satu pun pembungkus mati.
 | `/api/transaction-items` | GET, POST | CRUD | app/dashboard/laporan/page.js |
 | `/api/transactions` | GET, POST | CRUD | app/dashboard/status/page.js, app/dashboard/booking/page.js |
 | `/api/transactions/:id` | GET, PATCH | CRUD | app/dashboard/booking/page.js, app/dashboard/riwayat/page.js, app/dashboard/status/page.js |
+| `/api/transactions/:id/paksa-selesai` | POST | LOGIKA | app/dashboard/status/page.js |
 
 ### C. Dipakai sebagai URL langsung
 

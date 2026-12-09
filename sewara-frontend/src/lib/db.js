@@ -402,6 +402,24 @@ export async function updateTransactions(rows) {
   return true;
 }
 
+/**
+ * Paksa selesai transaksi macet di board "Belum Selesai" (owner saja).
+ * Non-destruktif: hanya status jadi "Selesai"; data tetap utuh.
+ * Return transaksi hasil, atau null saat gagal.
+ */
+export async function paksaSelesaiTransaksi(id, catatan = '') {
+  _dbError = null;
+  try {
+    const { transaction } = await api.transactions.paksaSelesai(id, { catatan });
+    kirimEventData();
+    return transaction;
+  } catch (e) {
+    _dbError = e.message;
+    laporError(`Gagal memaksa selesai transaksi: ${e.message}`);
+    return null;
+  }
+}
+
 /** Simpan satu transaksi atomic (backend pakai RPC). */
 export async function saveTransactionAtomic(transactionData, items = [], payments = []) {
   const { transaction } = await api.transactions.create({

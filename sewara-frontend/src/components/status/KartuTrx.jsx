@@ -17,6 +17,8 @@ const KartuTrx = memo(function KartuTrx({
   onEdit,
   onInvoice,
   onChat,
+  onPaksaSelesai,
+  paksaSiap = false,
   onDragStart,
   onDragEnd,
 }) {
@@ -85,6 +87,7 @@ const KartuTrx = memo(function KartuTrx({
           <div className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
             <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="ui-status-menu__item">Detail</button>
             <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="ui-status-menu__item">Bayar</button>
+            {paksaSiap && <button type="button" onClick={(e) => tutupMenu(e, () => onPaksaSelesai(t))} className="ui-status-menu__item">Paksa selesai</button>}
             {t.status === "Disewa" && <button type="button" onClick={(e) => tutupMenu(e, () => onPerpanjang(t.id))} className="ui-status-menu__item">Perpanjang</button>}
             {aktif && <>
               <button type="button" onClick={(e) => tutupMenu(e, () => onEdit(t))} className="ui-status-menu__item">Edit booking</button>

@@ -812,6 +812,75 @@ func (d *DB) UpdateTransaction(ctx context.Context, userID string, id int64, fie
 	return &result, nil
 }
 
+// PaksaSelesai menandai transaksi macet sebagai Selesai tanpa alur serah-terima
+// normal: status induk jadi 'Selesai', satu entri ditambahkan ke riwayatDilayani,
+// dan satu baris activity_logs dicatat — semuanya dalam satu transaksi DB.
+//
+// Tidak ada penghapusan: items, payments, dan chat tetap utuh; hanya status yang
+// berubah. Dipakai owner untuk transaksi yang macet di board "Belum Selesai"
+// karena kesalahan aplikasi lama (mis. diskon 100% yang gagal dibayar).
+func (d *DB) PaksaSelesai(ctx context.Context, userID string, id int64, namaPelayan, catatan string) (*Transaction, error) {
+	tenantID, err := d.TenantID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("membaca tenant id: %w", err)
+	}
+
+	entri, err := json.Marshal(map[string]any{
+		"aksi":    "paksa_selesai",
+		"nama":    namaPelayan,
+		"tgl":     time.Now().UTC().Format(time.RFC3339),
+		"catatan": catatan,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("menyusun entri riwayat: %w", err)
+	}
+
+	var result Transaction
+	err = d.InTenant(ctx, userID, func(q Querier) error {
+		if err := q.QueryRow(ctx, `
+			UPDATE transactions
+			SET status = 'Selesai',
+			    updated_at = now(),
+			    dilayani_oleh = COALESCE(NULLIF($2, ''), dilayani_oleh),
+			    "riwayatDilayani" = COALESCE("riwayatDilayani", '[]'::jsonb) || jsonb_build_array($3::jsonb)
+			WHERE id = $1
+			RETURNING id, id_transaksi, no_invoice, penyewa, hp_penyewa, alamat_penyewa, jaminan_sewa,
+			          waktu_ambil_rencana, waktu_kembali_rencana, waktu_ambil_aktual, waktu_kembali_aktual,
+			          status, items, denda, biaya, durasi_teks, total_akhir, pembayaran, "riwayatDilayani",
+			          dilayani_oleh, diskon, member_id, created_by, updated_by, dp_hangus, dp_hangus_aturan,
+			          printilan, user_id::text, created_at, updated_at`,
+			id, namaPelayan, string(entri)).
+			Scan(&result.ID, &result.IDTransaksi, &result.NoInvoice, &result.Penyewa, &result.HPPenyewa, &result.AlamatPenyewa,
+				&result.JaminanSewa, &result.WaktuAmbilRencana, &result.WaktuKembaliRencana, &result.WaktuAmbilAktual,
+				&result.WaktuKembaliAktual, &result.Status, &result.Items, &result.Denda, &result.Biaya, &result.DurasiTeks,
+				&result.TotalAkhir, &result.Pembayaran, &result.RiwayatDilayani, &result.DilayaniOleh, &result.Diskon,
+				&result.MemberID, &result.CreatedBy, &result.UpdatedBy, &result.DPHangus, &result.DPHangusAturan,
+				&result.Printilan, &result.UserID, &result.CreatedAt, &result.UpdatedAt); err != nil {
+			return err
+		}
+
+		noInv := ""
+		if result.NoInvoice != nil {
+			noInv = *result.NoInvoice
+		}
+		if _, err := q.Exec(ctx, `
+			INSERT INTO activity_logs (waktu, aktivitas, detail, catatan, pelayan, trx_info, user_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			time.Now().UTC().Format(time.RFC3339), "Paksa Selesai",
+			fmt.Sprintf("%s • %s", result.Penyewa, noInv), catatan, namaPelayan, noInv, tenantID); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		if err.Error() == "no rows in result set" {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("memaksa selesai transaksi: %w", err)
+	}
+	return &result, nil
+}
+
 // TransactionQueryOptions adalah parameter filter GetTransactions.
 type TransactionQueryOptions struct {
 	Kolom        string   // preset kolom (ringkas|kartu|laporan|statistik); kosong = semua

@@ -96,6 +96,7 @@ try {
     Write-Host '=== Login ==='
     $cookieA = Get-SessionCookie 'owner-a@staging.local'
     $cookieB = Get-SessionCookie 'owner-b@staging.local'
+    $cookieCS = Get-SessionCookie 'cs-a@staging.local'
     Write-Host 'Login berhasil'
     Write-Host ''
 
@@ -572,6 +573,79 @@ try {
     $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyInvFallback
     $nInvFallback = Get-Count "SELECT count(*) FROM transactions WHERE id=$txInv2 AND no_invoice='TRX-INV-2'"
     Add-Hasil 'G10: tanpa no_invoice -> fallback id_transaksi' ([int]($r.Status -eq 200 -and $nInvFallback -eq 1)) 1 "HTTP=$($r.Status) count=$nInvFallback"
+
+    # ===== Paksa selesai: POST /api/transactions/{id}/paksa-selesai =====
+    # Owner menutup transaksi macet di board "Belum Selesai". Non-destruktif:
+    # status -> Selesai + entri riwayatDilayani + satu baris activity_logs.
+
+    # tanpa cookie -> 401
+    $r = Invoke-Api 'POST' '/api/transactions/9999999/paksa-selesai' $null '{}'
+    Add-Hasil 'Paksa selesai tanpa cookie -> 401' $r.Status 401 ''
+
+    # id tidak ada -> 404
+    $r = Invoke-Api 'POST' '/api/transactions/9999999/paksa-selesai' $cookieA '{}'
+    Add-Hasil 'Paksa selesai id tidak ada -> 404' $r.Status 404 ''
+
+    # Siap: Belum Selesai, kembali aktual 31 hari lalu (lolos masa tunggu 30 hari).
+    $txPaksaSiap = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 400
+    $bodyPaksaSiap = @{
+        id = $txPaksaSiap; no_invoice = 'INV-PAKSA-' + $txPaksaSiap
+        penyewa = 'Macet Lama'; status = 'Belum Selesai'
+        biaya = 100000; total_akhir = 100000
+        waktu_kembali_aktual = (Get-Date).ToUniversalTime().AddDays(-31).ToString('o')
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyPaksaSiap
+    Add-Hasil 'Paksa~setup: POST Belum Selesai umur 31 hari' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
+    # Staf (cs) -> 403 (owner saja).
+    $r = Invoke-Api 'POST' "/api/transactions/$txPaksaSiap/paksa-selesai" $cookieCS '{}'
+    Add-Hasil 'Paksa selesai oleh staf -> 403' $r.Status 403 ''
+
+    # Owner -> 200 + status Selesai.
+    $r = Invoke-Api 'POST' "/api/transactions/$txPaksaSiap/paksa-selesai" $cookieA '{}'
+    $hasilPaksa = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Paksa selesai owner -> 200 status Selesai' ([int]($r.Status -eq 200 -and $hasilPaksa.status -eq 'Selesai')) 1 "HTTP=$($r.Status) status=$($hasilPaksa.status)"
+
+    $nPaksa = Get-Count "SELECT count(*) FROM transactions WHERE id=$txPaksaSiap AND status='Selesai'"
+    Add-Hasil 'DB: transaksi jadi Selesai' ([int]($nPaksa -eq 1)) 1 "count=$nPaksa"
+
+    $nLogPaksa = Get-Count "SELECT count(*) FROM activity_logs WHERE aktivitas='Paksa Selesai' AND trx_info='INV-PAKSA-$txPaksaSiap'"
+    Add-Hasil 'DB: activity_logs paksa selesai tercatat' ([int]($nLogPaksa -ge 1)) 1 "count=$nLogPaksa"
+
+    # (kolom "riwayatDilayani" mixed-case: hindari tanda kutip ganda di arg -c PS,
+    #  periksa lewat to_jsonb seluruh baris.)
+    $sqlRiwayat = 'SELECT count(*) FROM transactions t WHERE id=' + $txPaksaSiap + ' AND to_jsonb(t)::text LIKE ''%paksa_selesai%'''
+    $nRiwayatPaksa = Get-Count $sqlRiwayat
+    Add-Hasil 'DB: riwayatDilayani memuat paksa_selesai' ([int]($nRiwayatPaksa -eq 1)) 1 "count=$nRiwayatPaksa"
+
+    # Belum Selesai umur 1 hari -> 400 (masa tunggu belum lewat).
+    $txPaksaBaru = $txPaksaSiap + 1
+    $bodyPaksaBaru = @{
+        id = $txPaksaBaru; penyewa = 'Macet Baru'; status = 'Belum Selesai'
+        biaya = 100000; total_akhir = 100000
+        waktu_kembali_aktual = (Get-Date).ToUniversalTime().AddDays(-1).ToString('o')
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyPaksaBaru
+    Add-Hasil 'Paksa~setup: POST Belum Selesai umur 1 hari' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+    $r = Invoke-Api 'POST' "/api/transactions/$txPaksaBaru/paksa-selesai" $cookieA '{}'
+    Add-Hasil 'Paksa selesai umur <30 hari -> 400' $r.Status 400 ''
+    $nMasihBelum = Get-Count "SELECT count(*) FROM transactions WHERE id=$txPaksaBaru AND status='Belum Selesai'"
+    Add-Hasil 'DB: transaksi baru tetap Belum Selesai' ([int]($nMasihBelum -eq 1)) 1 "count=$nMasihBelum"
+
+    # Status bukan Belum Selesai (Booking) -> 400.
+    $r = Invoke-Api 'POST' "/api/transactions/$txEdit/paksa-selesai" $cookieA '{}'
+    Add-Hasil 'Paksa selesai status bukan Belum Selesai -> 400' $r.Status 400 ''
+
+    # Belum Selesai tanpa waktu_kembali_aktual -> 400.
+    $txPaksaNull = $txPaksaSiap + 2
+    $bodyPaksaNull = @{ id = $txPaksaNull; penyewa = 'Tanpa Waktu'; status = 'Belum Selesai'; biaya = 1000; total_akhir = 1000 } | ConvertTo-Json -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyPaksaNull
+    $r = Invoke-Api 'POST' "/api/transactions/$txPaksaNull/paksa-selesai" $cookieA '{}'
+    Add-Hasil 'Paksa selesai tanpa waktu_kembali_aktual -> 400' $r.Status 400 ''
+
+    # Tenant lain -> 404 (RLS menyembunyikan baris).
+    $r = Invoke-Api 'POST' "/api/transactions/$txPaksaBaru/paksa-selesai" $cookieB '{}'
+    Add-Hasil 'Paksa selesai tenant lain -> 404' $r.Status 404 ''
 
     Write-Host ''
     $hasil | Format-Table -AutoSize | Out-String | Write-Host

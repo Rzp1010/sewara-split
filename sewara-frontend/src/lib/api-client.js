@@ -118,6 +118,11 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
+    paksaSelesai: (id, data) =>
+      apiRequest(`/api/transactions/${id}/paksa-selesai`, {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
+      }),
     items: {
       get: (transactionId) =>
         apiRequest(`/api/transaction-items${qs({ transaction_id: transactionId })}`),
