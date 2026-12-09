@@ -363,6 +363,37 @@ try {
     $r = Invoke-Api 'PATCH' '/api/transactions/abc' $cookieA '{"status":"Selesai"}'
     Add-Hasil 'PATCH id non-angka -> 400' $r.Status 400 ''
 
+    # ===== PATCH dengan items -> transaction_items ikut ditulis ulang =====
+    # (bug: dulu PATCH hanya menimpa kolom legacy `items`; baris anak jadi basi
+    #  dan unit yang sudah dihapus tetap terkunci sampai transaksi induk ditutup)
+    $txEdit = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 300
+    $bodyEditAwal = @{
+        id = $txEdit; penyewa = 'Edit Items'; status = 'Booking'; biaya = 1000; total_akhir = 1000
+        items = @(
+            @{ nama = 'Item-A'; jenis = 'satuan'; qty = 1; harga = 500; ref = @{ nama = 'Item-A'; jenis = 'satuan'; harga = 500 } },
+            @{ nama = 'Item-B'; jenis = 'satuan'; qty = 1; harga = 500; ref = @{ nama = 'Item-B'; jenis = 'satuan'; harga = 500 } }
+        )
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyEditAwal
+    Add-Hasil 'PATCH~setup: POST 2 item' ([int]$r.Status -eq 200) 1 "HTTP=$($r.Status)"
+
+    $bodyEditBaru = @{
+        items = @(
+            @{ nama = 'Item-A'; jenis = 'satuan'; qty = 1; harga = 500; ref = @{ nama = 'Item-A'; jenis = 'satuan'; harga = 500 } }
+        )
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'PATCH' "/api/transactions/$txEdit" $cookieA $bodyEditBaru
+    Add-Hasil 'PATCH items -> 200' ([int]$r.Status -eq 200) 1 "HTTP=$($r.Status)"
+    $nEditItems = Get-Count "SELECT count(*) FROM transaction_items WHERE transaction_id=$txEdit"
+    Add-Hasil 'DB: PATCH items menulis ulang transaction_items (sisa 1)' ([int]($nEditItems -eq 1)) 1 "count=$nEditItems"
+    $nItemB = Get-Count "SELECT count(*) FROM transaction_items WHERE transaction_id=$txEdit AND item_name='Item-B'"
+    Add-Hasil 'DB: item dihapus hilang dari transaction_items' ([int]($nItemB -eq 0)) 1 "count=$nItemB"
+
+    # PATCH tanpa items -> transaction_items dibiarkan (tidak dikosongkan).
+    $r = Invoke-Api 'PATCH' "/api/transactions/$txEdit" $cookieA '{"durasi_teks":"2 hari"}'
+    $nEditLagi = Get-Count "SELECT count(*) FROM transaction_items WHERE transaction_id=$txEdit"
+    Add-Hasil 'DB: PATCH tanpa items tidak menyentuh transaction_items' ([int]($r.Status -eq 200 -and $nEditLagi -eq 1)) 1 "HTTP=$($r.Status) count=$nEditLagi"
+
     # ===== G1: filter/preset query GET /api/transactions =====
     # (acuan: sewara-backend/app/api/transactions/route.ts)
 

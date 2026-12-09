@@ -431,6 +431,15 @@ func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Re
 	konfirmasiPerubahanTotal, _ := body["konfirmasi_perubahan_total"].(bool)
 	delete(body, "konfirmasi_perubahan_total")
 
+	// `items` (kolom legacy jsonb) tetap ikut ditulis. Ambil salinannya di sini
+	// supaya transaction_items ikut disinkronkan dari payload yang sama —
+	// dulu hanya kolom legacy yang berubah, jadi baris anak jadi basi dan unit
+	// yang sudah dihapus tetap terkunci sampai transaksi induk ditutup.
+	var itemsInput []db.TransactionItemInput
+	if raw, ok := body["items"].([]any); ok {
+		itemsInput = db.NormalizeTransactionItems(raw)
+	}
+
 	if len(body) == 0 {
 		writeValidationError(w, "Tidak ada perubahan.", nil)
 		return
@@ -482,7 +491,7 @@ func (s *Server) handleTransactionsDetailPatch(w http.ResponseWriter, r *http.Re
 		}
 	}
 
-	result, err := s.db.UpdateTransaction(r.Context(), me.UserID, id, body)
+	result, err := s.db.UpdateTransaction(r.Context(), me.UserID, id, body, itemsInput)
 	if err != nil {
 		var kolomAsing db.ErrKolomAsing
 		if errors.As(err, &kolomAsing) {

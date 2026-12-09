@@ -186,6 +186,27 @@ func ReplaceTransactionItems(d *DB, ctx context.Context, userID string, transact
 	})
 }
 
+// insertTransactionItems menulis ulang transaction_items satu transaksi dari
+// daftar ternormalisasi: hapus semua baris lama, lalu insert ulang. Dipakai
+// SaveTransaction dan UpdateTransaction agar parent + items selalu sepaket.
+func insertTransactionItems(ctx context.Context, q Querier, tenantID string, transactionID int64, items []TransactionItemInput) error {
+	if _, err := q.Exec(ctx, "DELETE FROM transaction_items WHERE transaction_id=$1 AND user_id=$2", transactionID, tenantID); err != nil {
+		return fmt.Errorf("hapus transaction_items lama: %w", err)
+	}
+	for _, item := range items {
+		if _, err := q.Exec(ctx, `
+			INSERT INTO transaction_items (
+				transaction_id, inventory_id, item_name, item_type, qty, unit_price, subtotal,
+				rate_type, serial_number, assigned_components, user_id
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+			transactionID, item.InventoryID, item.ItemName, item.ItemType, item.Qty, item.UnitPrice, item.Subtotal,
+			item.RateType, item.SerialNumber, item.AssignedComponents, tenantID); err != nil {
+			return fmt.Errorf("insert transaction_item: %w", err)
+		}
+	}
+	return nil
+}
+
 func parseIDSebagaiInt64(csv string) []int64 {
 	var ids []int64
 	for _, s := range strings.Split(csv, ",") {

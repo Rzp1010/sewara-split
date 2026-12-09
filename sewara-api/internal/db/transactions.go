@@ -629,20 +629,8 @@ func (d *DB) SaveTransaction(ctx context.Context, userID string, tx TransactionI
 	}
 
 	// Replace transaction_items.
-	if _, err := pgTx.Exec(ctx, "DELETE FROM transaction_items WHERE transaction_id=$1 AND user_id=$2", tx.ID, tenantID); err != nil {
-		return nil, fmt.Errorf("hapus transaction_items lama: %w", err)
-	}
-	for _, item := range items {
-		_, err := pgTx.Exec(ctx, `
-			INSERT INTO transaction_items (
-				transaction_id, inventory_id, item_name, item_type, qty, unit_price, subtotal,
-				rate_type, serial_number, assigned_components, user_id
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-			tx.ID, item.InventoryID, item.ItemName, item.ItemType, item.Qty, item.UnitPrice, item.Subtotal,
-			item.RateType, item.SerialNumber, item.AssignedComponents, tenantID)
-		if err != nil {
-			return nil, fmt.Errorf("insert transaction_item: %w", err)
-		}
+	if err := insertTransactionItems(ctx, pgTx, tenantID, tx.ID, items); err != nil {
+		return nil, err
 	}
 
 	// Replace transaction_payments.
@@ -762,9 +750,18 @@ func (d *DB) GetTransactionDetail(ctx context.Context, userID string, id int64) 
 
 // UpdateTransaction mengubah field parent transaksi. Return nil jika tidak ditemukan / bukan milik tenant.
 // Items dan payments children tidak disentuh (pola Next PATCH).
-func (d *DB) UpdateTransaction(ctx context.Context, userID string, id int64, fields map[string]any) (*Transaction, error) {
+// UpdateTransaction menimpa field parent transaksi (daftar putih kolom).
+//
+// Bila items != nil, transaction_items ikut ditulis ulang di transaksi DB yang
+// sama, supaya baris anak tidak pernah basi terhadap kolom legacy `items`.
+// items nil berarti pemanggil tidak mengirim item → child rows dibiarkan.
+func (d *DB) UpdateTransaction(ctx context.Context, userID string, id int64, fields map[string]any, items []TransactionItemInput) (*Transaction, error) {
+	tenantID, err := d.TenantID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("membaca tenant id: %w", err)
+	}
 	var result Transaction
-	err := d.InTenant(ctx, userID, func(q Querier) error {
+	err = d.InTenant(ctx, userID, func(q Querier) error {
 		setClauses := ""
 		args := []any{id}
 		i := 2
@@ -792,13 +789,19 @@ func (d *DB) UpdateTransaction(ctx context.Context, userID string, id int64, fie
 			          dilayani_oleh, diskon, member_id, created_by, updated_by, dp_hangus, dp_hangus_aturan,
 			          printilan, user_id::text, created_at, updated_at`, setClauses)
 
-		return q.QueryRow(ctx, query, args...).
+		if err := q.QueryRow(ctx, query, args...).
 			Scan(&result.ID, &result.IDTransaksi, &result.NoInvoice, &result.Penyewa, &result.HPPenyewa, &result.AlamatPenyewa,
 				&result.JaminanSewa, &result.WaktuAmbilRencana, &result.WaktuKembaliRencana, &result.WaktuAmbilAktual,
 				&result.WaktuKembaliAktual, &result.Status, &result.Items, &result.Denda, &result.Biaya, &result.DurasiTeks,
 				&result.TotalAkhir, &result.Pembayaran, &result.RiwayatDilayani, &result.DilayaniOleh, &result.Diskon,
 				&result.MemberID, &result.CreatedBy, &result.UpdatedBy, &result.DPHangus, &result.DPHangusAturan,
-				&result.Printilan, &result.UserID, &result.CreatedAt, &result.UpdatedAt)
+				&result.Printilan, &result.UserID, &result.CreatedAt, &result.UpdatedAt); err != nil {
+			return err
+		}
+		if items != nil {
+			return insertTransactionItems(ctx, q, tenantID, id, items)
+		}
+		return nil
 	})
 	if err != nil {
 		if err.Error() == "no rows in result set" {
