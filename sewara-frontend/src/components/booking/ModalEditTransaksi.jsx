@@ -543,7 +543,8 @@ export default function ModalEditTransaksi({
 
       // Validasi periode baru terhadap transaksi lain
       for (let item of editItems) {
-        const refInventaris = rawInv.find((i) => i.id == item.idBarang) || item.ref;
+        if (item.custom || item.item_type === "custom" || item.jenis === "custom" || item.ref?.jenis === "custom") continue;
+        const refInventaris = rawInv.find((i) => i.id == item.idBarang || i.id == item.inventory_id) || item.ref;
         const stokBebasJumlah = bebasJumlahPerPeriode(inv, trxAllSebelum, refInventaris, ambil, kembali, t.id);
         if (item.qty > stokBebasJumlah)
           return notify(`Unit bebas tidak cukup untuk ${item.ref?.nama ?? "barang tidak ditemukan"} (sisa ${stokBebasJumlah}).`, "error");

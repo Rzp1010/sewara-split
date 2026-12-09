@@ -1612,6 +1612,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
               onClose={() => setCustomItemOpen(false)}
               title="Item Custom"
               size="sm"
+              className="ui-v2"
               footer={
                 <>
                   <button type="button" onClick={() => setCustomItemOpen(false)} className="ui-button ui-button--ghost ui-booking-button--modal-footer">Batal</button>
@@ -1619,11 +1620,15 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 </>
               }
             >
-              <div className="ui-v2">
-                <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-name">Nama barang</label>
-                <input id="custom-item-name" autoFocus value={customItemName} onChange={(e) => setCustomItemName(e.target.value)} className="ui-control mb-2" maxLength={120} />
-                <label className="mb-1 block text-sm font-medium text-[var(--text-secondary)]" htmlFor="custom-item-price">Harga</label>
-                <input id="custom-item-price" inputMode="numeric" value={customItemPrice} onChange={(e) => setCustomItemPrice(e.target.value.replace(/\D/g, ""))} className="ui-control" placeholder="0" />
+              <div className="space-y-4">
+                <div>
+                  <label className="ui-booking-label" htmlFor="custom-item-name">Nama barang</label>
+                  <input id="custom-item-name" autoFocus value={customItemName} onChange={(e) => setCustomItemName(e.target.value)} className="ui-booking-control" maxLength={120} />
+                </div>
+                <div>
+                  <label className="ui-booking-label" htmlFor="custom-item-price">Harga</label>
+                  <input id="custom-item-price" inputMode="numeric" value={customItemPrice} onChange={(e) => setCustomItemPrice(e.target.value.replace(/\D/g, ""))} className="ui-booking-control" placeholder="0" />
+                </div>
               </div>
             </Modal>
             <div className="ui-booking-summary">
