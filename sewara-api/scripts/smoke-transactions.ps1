@@ -796,6 +796,23 @@ try {
     $hasilWaive = ($r.Body | ConvertFrom-Json).data.transaction
     Add-Hasil 'Kembali waive_denda -> denda 0' ([int]($r.Status -eq 200 -and $hasilWaive.denda -eq 0)) 1 "HTTP=$($r.Status) denda=$($hasilWaive.denda)"
 
+    # idBarang STRING: transactions.items lama menyimpan idBarang sebagai string,
+    # FE menyalinnya apa adanya. Decode toleran -> 200 (dulu 400 "Body tidak valid").
+    $txKB5 = $txKB4 + 1
+    $bodyKB5 = @{
+        id = $txKB5; no_invoice = 'INV-KB5-' + $txKB5; penyewa = 'Kembali String Id'; status = 'Disewa'
+        biaya = 50000; total_akhir = 50000
+        items = @(@{ inventory_id = $invKB; item_name = 'Tenda KB'; qty = 1; unit_price = 50000; subtotal = 50000; serial_number = 'SN-KB-6' })
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyKB5
+    Add-Hasil 'Kembali~setup: POST Disewa SN-KB-6' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+    $bodyStr = @{
+        status = 'Selesai'
+        entries = @(@{ aksesoris = $false; idBarang = "$invKB"; sn = 'SN-KB-6'; nama = 'Tenda KB'; status = 'kembali'; kondisi = 'baik'; catatan = '' })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB5/kembali" $cookieA $bodyStr
+    Add-Hasil 'Kembali idBarang string -> 200' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
     # Tenant lain -> 404 (RLS menyembunyikan baris).
     $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieB '{"entries":[]}'
     Add-Hasil 'Kembali tenant lain -> 404' $r.Status 404 ''

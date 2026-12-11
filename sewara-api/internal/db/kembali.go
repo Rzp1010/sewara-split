@@ -30,6 +30,35 @@ type KembaliEntry struct {
 	Catatan   string `json:"catatan"`
 }
 
+// UnmarshalJSON menerima idBarang sebagai ANGKA maupun STRING. transactions.items
+// lama menyimpan idBarang sebagai string; frontend menyalinnya apa adanya ke
+// checklist, jadi decode harus toleran (kalau tidak: 400 "Body tidak valid").
+func (e *KembaliEntry) UnmarshalJSON(b []byte) error {
+	var aux struct {
+		Aksesoris bool   `json:"aksesoris"`
+		IDBarang  any    `json:"idBarang"`
+		SN        string `json:"sn"`
+		Nama      string `json:"nama"`
+		Status    string `json:"status"`
+		Kondisi   string `json:"kondisi"`
+		Catatan   string `json:"catatan"`
+	}
+	if err := json.Unmarshal(b, &aux); err != nil {
+		return err
+	}
+	e.Aksesoris = aux.Aksesoris
+	e.SN = aux.SN
+	e.Nama = aux.Nama
+	e.Status = aux.Status
+	e.Kondisi = aux.Kondisi
+	e.Catatan = aux.Catatan
+	if aux.IDBarang != nil {
+		n := toInt64(aux.IDBarang)
+		e.IDBarang = &n
+	}
+	return nil
+}
+
 // KembaliInput adalah payload POST /api/transactions/{id}/kembali.
 // Denda TIDAK dikirim client: server yang menghitung (lihat hitungDenda). Client
 // hanya memberi tahu apakah denda dibebaskan (waive_denda) dari dialog petugas.
