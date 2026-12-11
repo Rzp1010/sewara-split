@@ -585,8 +585,8 @@ func (s *Server) handleTransactionsPaksaSelesai(w http.ResponseWriter, r *http.R
 // handleTransactionsKembali memproses serah-terima kembali dalam satu transaksi
 // DB: status induk, riwayatDilayani, dan mutasi inventory.sns/kondisi_sn commit
 // bersama. Dua mode ditentukan status transaksi saat ini ("Disewa" -> terima,
-// "Belum Selesai" -> lengkapi). Server jadi otoritas stok; frontend hanya
-// mengirim checklist + denda.
+// "Belum Selesai" -> lengkapi). Server jadi otoritas stok DAN denda; frontend
+// hanya mengirim checklist + waive_denda.
 func (s *Server) handleTransactionsKembali(w http.ResponseWriter, r *http.Request, me db.Identity) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -597,11 +597,6 @@ func (s *Server) handleTransactionsKembali(w http.ResponseWriter, r *http.Reques
 	var in db.KembaliInput
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
 		writeValidationError(w, "Body permintaan tidak valid.", nil)
-		return
-	}
-	// Rentang sama dengan SaveTransaction: nilai uang tidak boleh negatif.
-	if in.Denda < 0 {
-		writeValidationError(w, "denda harus >= 0.", nil)
 		return
 	}
 	// Status induk: kosong = server yang menentukan; selain itu harus enum sah.

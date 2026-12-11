@@ -684,7 +684,6 @@ try {
 
     # Terima semua kembali -> 200 status Selesai, kedua S/N masuk pool.
     $bodyTerima = @{
-        denda = 0
         waktu_kembali_aktual = (Get-Date).ToUniversalTime().ToString('o')
         status = 'Selesai'
         entries = @(
@@ -714,7 +713,6 @@ try {
     Add-Hasil 'Kembali~setup: POST transaksi Disewa SN-KB-3' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
 
     $bodyKurang = @{
-        denda = 0
         waktu_kembali_aktual = (Get-Date).ToUniversalTime().ToString('o')
         status = 'Selesai'
         entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-3'; nama = 'Tenda KB'; status = 'belum'; kondisi = ''; catatan = '' })
@@ -732,7 +730,6 @@ try {
 
     # Lengkapi: S/N kurang datang -> masuk pool, transaksi ditutup.
     $bodyLengkapi = @{
-        denda = 0
         status = 'Selesai'
         entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-3'; nama = 'Tenda KB'; status = 'kembali' })
     } | ConvertTo-Json -Depth 8 -Compress
@@ -751,9 +748,53 @@ try {
     $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieA '{"status":"Selesai","entries":[{"status":"ngawur"}]}'
     Add-Hasil 'Kembali entri status invalid -> 400' $r.Status 400 ''
 
-    # Denda negatif -> 400 (rentang sama dengan SaveTransaction).
-    $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieA '{"denda":-1,"entries":[]}'
-    Add-Hasil 'Kembali denda negatif -> 400' $r.Status 400 ''
+    # Denda dihitung SERVER dari snapshot booking (items[].ref.denda) + setting
+    # tenant. Client `denda` diabaikan sepenuhnya (otoritas pindah ke server).
+    # Set setting eksplisit supaya hasil deterministik.
+    docker exec sewara-staging-db psql -U sewara -d sewara -c "INSERT INTO settings(user_id,key,value,updated_at) VALUES ('a0000000-0000-0000-0000-000000000001','kebijakan_telat','perjam',now()),('a0000000-0000-0000-0000-000000000001','denda_dispensasi_menit','15',now()) ON CONFLICT(user_id,key) DO UPDATE SET value=EXCLUDED.value;" | Out-Null
+
+    $txKB3 = $txKB1 + 2
+    $bodyKB3 = @{
+        id = $txKB3; no_invoice = 'INV-KB3-' + $txKB3; penyewa = 'Kembali Telat'; status = 'Disewa'
+        biaya = 100000; total_akhir = 100000
+        waktu_kembali_rencana = (Get-Date).ToUniversalTime().AddHours(-4).ToString('o')
+        items = @(@{ inventory_id = $invKB; item_name = 'Tenda KB'; qty = 1; unit_price = 50000; subtotal = 50000; serial_number = 'SN-KB-4'; ref = @{ nama = 'Tenda KB'; jenis = 'satuan'; denda = 1000 } })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyKB3
+    Add-Hasil 'Kembali~setup: POST Disewa telat 4 jam' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
+    # Telat 4 jam, tarif 1000/jam -> ceil((240-15)/60)=4 -> denda 4000. Kirim denda
+    # palsu 999999: harus DIABAIKAN server.
+    $bodyTelat = @{
+        denda = 999999
+        status = 'Selesai'
+        entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-4'; nama = 'Tenda KB'; status = 'kembali'; kondisi = 'baik'; catatan = '' })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB3/kembali" $cookieA $bodyTelat
+    $hasilTelat = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Kembali denda server 4000 (denda client diabaikan)' ([int]($r.Status -eq 200 -and $hasilTelat.denda -eq 4000)) 1 "HTTP=$($r.Status) denda=$($hasilTelat.denda)"
+    $nTotalTelat = Get-Count "SELECT count(*) FROM transactions WHERE id=$txKB3 AND denda=4000 AND total_akhir=104000"
+    Add-Hasil 'DB: total_akhir = biaya + denda server' ([int]($nTotalTelat -eq 1)) 1 "count=$nTotalTelat"
+
+    # waive_denda -> denda 0 walau telat.
+    $txKB4 = $txKB3 + 1
+    $bodyKB4 = @{
+        id = $txKB4; no_invoice = 'INV-KB4-' + $txKB4; penyewa = 'Kembali Telat Waive'; status = 'Disewa'
+        biaya = 100000; total_akhir = 100000
+        waktu_kembali_rencana = (Get-Date).ToUniversalTime().AddHours(-4).ToString('o')
+        items = @(@{ inventory_id = $invKB; item_name = 'Tenda KB'; qty = 1; unit_price = 50000; subtotal = 50000; serial_number = 'SN-KB-5'; ref = @{ nama = 'Tenda KB'; jenis = 'satuan'; denda = 1000 } })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyKB4
+    Add-Hasil 'Kembali~setup: POST Disewa telat (waive)' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
+    $bodyWaive = @{
+        waive_denda = $true
+        status = 'Selesai'
+        entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-5'; nama = 'Tenda KB'; status = 'kembali'; kondisi = 'baik'; catatan = '' })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB4/kembali" $cookieA $bodyWaive
+    $hasilWaive = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Kembali waive_denda -> denda 0' ([int]($r.Status -eq 200 -and $hasilWaive.denda -eq 0)) 1 "HTTP=$($r.Status) denda=$($hasilWaive.denda)"
 
     # Tenant lain -> 404 (RLS menyembunyikan baris).
     $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieB '{"entries":[]}'

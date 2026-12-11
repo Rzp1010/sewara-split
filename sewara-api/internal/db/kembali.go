@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -30,8 +31,10 @@ type KembaliEntry struct {
 }
 
 // KembaliInput adalah payload POST /api/transactions/{id}/kembali.
+// Denda TIDAK dikirim client: server yang menghitung (lihat hitungDenda). Client
+// hanya memberi tahu apakah denda dibebaskan (waive_denda) dari dialog petugas.
 type KembaliInput struct {
-	Denda              float64        `json:"denda"`
+	WaiveDenda         bool           `json:"waive_denda"`
 	WaktuKembaliAktual *time.Time     `json:"waktu_kembali_aktual"`
 	Status             string         `json:"status"`
 	Entries            []KembaliEntry `json:"entries"`
@@ -76,9 +79,11 @@ func (d *DB) KembalikanBarang(ctx context.Context, userID string, id int64, nama
 	var result Transaction
 	err = d.InTenant(ctx, userID, func(q Querier) error {
 		var statusSekarang string
+		var rencana *time.Time
+		var itemsSnapshot json.RawMessage
 		if err := q.QueryRow(ctx,
-			`SELECT status FROM transactions WHERE id = $1 AND user_id = $2::uuid FOR UPDATE`,
-			id, tenantID).Scan(&statusSekarang); err != nil {
+			`SELECT status, waktu_kembali_rencana, items FROM transactions WHERE id = $1 AND user_id = $2::uuid FOR UPDATE`,
+			id, tenantID).Scan(&statusSekarang, &rencana, &itemsSnapshot); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNotFound
 			}
@@ -240,7 +245,12 @@ func (d *DB) KembalikanBarang(ctx context.Context, userID string, id int64, nama
 			if in.WaktuKembaliAktual != nil {
 				waktu = *in.WaktuKembaliAktual
 			}
-			// total_akhir = biaya + denda, invariant yang sama dengan FE.
+			// Denda dihitung server dari snapshot booking + setting tenant.
+			dendaNilai, errDenda := hitungDenda(ctx, q, tenantID, rencana, waktu, itemsSnapshot, in.WaiveDenda)
+			if errDenda != nil {
+				return errDenda
+			}
+			// total_akhir = biaya + denda (denda otoritas server).
 			err = scanTransactionKembali(q.QueryRow(ctx, `
 				UPDATE transactions
 				SET status = $3,
@@ -252,7 +262,7 @@ func (d *DB) KembalikanBarang(ctx context.Context, userID string, id int64, nama
 				    "riwayatDilayani" = COALESCE("riwayatDilayani", '[]'::jsonb) || jsonb_build_array($7::jsonb)
 				WHERE id = $1 AND user_id = $2::uuid
 				RETURNING `+kolomKembali,
-				id, tenantID, status, waktu, in.Denda, namaPelayan, string(entriJSON)), &result)
+				id, tenantID, status, waktu, dendaNilai, namaPelayan, string(entriJSON)), &result)
 		}
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -377,6 +387,91 @@ func orEmptyStrings(v []string) []string {
 		return []string{}
 	}
 	return v
+}
+
+// hitungDenda menghitung denda keterlambatan di server. Cermin rumus FE
+// status/page.js (kebijakanTelat + telatEfek + ceil per jam) supaya angka yang
+// tersimpan otoritatif dan konsisten.
+//
+// Tarif per jam diambil dari SNAPSHOT booking (items[].ref.denda) — bukan
+// inventory terbaru — supaya sama dengan yang disepakati penyewa saat booking.
+// waive = petugas memilih "Tanpa Denda". rencana nil -> denda 0 (samakan FE:
+// tanggal tak valid membuat perhitungan NaN).
+func hitungDenda(ctx context.Context, q Querier, tenantID string, rencana *time.Time, aktual time.Time, itemsSnapshot json.RawMessage, waive bool) (float64, error) {
+	if waive || rencana == nil {
+		return 0, nil
+	}
+
+	rows, err := q.Query(ctx, `
+		SELECT key, coalesce(value, '')
+		FROM settings
+		WHERE user_id = $1::uuid
+		  AND key IN ('kebijakan_telat', 'denda_aktif', 'denda_dispensasi_menit')`, tenantID)
+	if err != nil {
+		return 0, fmt.Errorf("membaca setting denda: %w", err)
+	}
+	defer rows.Close()
+
+	var kebijakan string
+	dendaAktifNol := false
+	toleransi := 15.0
+	for rows.Next() {
+		var key, val string
+		if err := rows.Scan(&key, &val); err != nil {
+			return 0, err
+		}
+		val = strings.TrimSpace(val)
+		switch key {
+		case "kebijakan_telat":
+			kebijakan = val
+		case "denda_aktif":
+			dendaAktifNol = val == "0"
+		case "denda_dispensasi_menit":
+			if v, e := strconv.ParseFloat(val, 64); e == nil {
+				toleransi = v
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+
+	mode := "perjam"
+	if kebijakan != "" {
+		mode = kebijakan
+	} else if dendaAktifNol {
+		mode = "tanpa"
+	}
+
+	telatEfek := aktual.Sub(*rencana).Minutes() - toleransi
+	if mode != "perjam" || telatEfek <= 0 {
+		return 0, nil
+	}
+	telatJam := math.Ceil(telatEfek / 60)
+
+	var arr []map[string]any
+	_ = json.Unmarshal(itemsSnapshot, &arr)
+	sum := 0.0
+	for _, e := range arr {
+		ref, _ := e["ref"].(map[string]any)
+		sum += toFloat(ref["denda"]) * toFloat(e["qty"])
+	}
+	return sum * telatJam, nil
+}
+
+// toFloat membaca angka dari JSON yang bisa berupa float, string, atau Number.
+func toFloat(v any) float64 {
+	switch n := v.(type) {
+	case float64:
+		return n
+	case json.Number:
+		f, _ := n.Float64()
+		return f
+	case string:
+		f, _ := strconv.ParseFloat(strings.TrimSpace(n), 64)
+		return f
+	}
+	return 0
 }
 
 func toInt64(v any) int64 {

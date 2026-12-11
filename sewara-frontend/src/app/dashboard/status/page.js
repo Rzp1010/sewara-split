@@ -697,7 +697,10 @@ export default function StatusPage() {
     const trx = await getTransactionById(trxId);
     if (!trx) return;
     const aktual = new Date();
+    // denda lokal HANYA untuk dialog konfirmasi (display). Angka tersimpan
+    // dihitung server dari snapshot booking + setting tenant.
     let denda = 0;
+    let waiveDenda = false;
     const telatMenit = (aktual - new Date(trx.waktu_kembali_rencana)) / 60000;
     const toleransi = parseInt(getSetting("denda_dispensasi_menit", "15"), 10) || 0;
     const telatEfektif = Math.max(0, telatMenit - toleransi);
@@ -718,7 +721,10 @@ export default function StatusPage() {
           ],
         );
         if (pilih === null) return;
-        if (pilih === "tanpa") denda = 0;
+        if (pilih === "tanpa") {
+          waiveDenda = true;
+          denda = 0;
+        }
       }
     }
 
@@ -823,7 +829,7 @@ export default function StatusPage() {
       });
 
     const updated = await kembalikanTransaksi(trx.id, {
-      denda,
+      waive_denda: waiveDenda,
       waktu_kembali_aktual: aktual.toISOString(),
       status: statusBaru,
       entries: hasilKirim,
@@ -840,7 +846,7 @@ export default function StatusPage() {
               ? "Masuk (Selesai)"
               : "Masuk (Belum Selesai)",
           "-",
-          `Denda: ${formatRupiah(denda)}`,
+          `Denda: ${formatRupiah(updated.denda)}`,
           aktual.toISOString(),
           namaPelayan,
           `${trx.penyewa} • ${trx.no_invoice}`,
@@ -914,7 +920,6 @@ export default function StatusPage() {
         : "Belum Selesai";
 
     const updated = await kembalikanTransaksi(trx.id, {
-      denda: 0,
       status: statusLengkapi,
       entries: balik.map((e) => ({
         aksesoris: !!e.aksesoris,
