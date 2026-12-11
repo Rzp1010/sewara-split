@@ -48,6 +48,10 @@ const ModalKondisiBarang = dynamic(
   () => import("@/components/status/ModalKondisiBarang"),
   { ssr: false },
 );
+const ModalLengkapiKurang = dynamic(
+  () => import("@/components/status/ModalLengkapiKurang"),
+  { ssr: false },
+);
 const ModalEditBayar = dynamic(
   () => import("@/components/status/ModalEditBayar"),
   { ssr: false },
@@ -58,7 +62,7 @@ const ChatPanelTransaksi = dynamic(
 );
 
 import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "./constants";
-import { fmtYMD, buatLog, formatJam, statusBadge } from "./utils";
+import { fmtYMD, buatLog, formatJam, statusBadge, kurangTrx, aksesorisTrx } from "./utils";
 import { useStatusData } from "./hooks/useStatusData";
 import { useChatBadge } from "./hooks/useChatBadge";
 import { useBoardScroll } from "./hooks/useBoardScroll";
@@ -192,6 +196,7 @@ export default function StatusPage() {
   // Chat internal: thread kartu + angka belum dibaca per transaksi.
   const [chatTrx, setChatTrx] = useState(null);
   const [kondisiModal, setKondisiModal] = useState(null);
+  const [lengkapiModal, setLengkapiModal] = useState(null);
   const [snModal, setSnModal] = useState(null);
   const [editBayarIdx, setEditBayarIdx] = useState(null);
   const [submenuOpen, setSubmenuOpen] = useState(false);
@@ -715,33 +720,108 @@ export default function StatusPage() {
         );
         if (pilih === null) return;
         if (pilih === "tanpa") denda = 0;
-      } else if (!(await konfirm(`Terima kembali dari ${trx.penyewa}?`))) {
-        return;
       }
-    } else if (!(await konfirm(`Terima kembali dari ${trx.penyewa}?`))) return;
+    }
+
+    // Gerbang pengembalian: normal (semua kembali) atau ada barang kurang.
+    const pintu = await confirmChoice(
+      `Terima kembali dari ${trx.penyewa}?\nSemua barang sudah kembali?`,
+      [
+        { label: "Ya, semua", value: "semua" },
+        { label: "Ada yang kurang", value: "kurang" },
+      ],
+    );
+    if (!pintu) return;
+    const modeKurang = pintu === "kurang";
 
     // Daftar transaksi penuh (dengan items) untuk cek S/N yang masih dipinjam
     // booking lain — getTransactionById di atas tidak cukup untuk ini.
     const t = await getTransactions();
     const inv = await getInventory();
     const invDiubah = new Set();
+
+    // Entri checklist: tiap unit ber-S/N (item + komponen paket) + tiap aksesoris.
+    // Mode kurang menambah kolom status per baris; mode normal hanya kondisi.
+    const entries = [];
+    (trx.items || []).forEach((c) => {
+      const daftar = [];
+      if (c.ref?.jenis === "satuan") {
+        daftar.push({ idBarang: c.idBarang, sns: pisahSN(c.sn) });
+      } else {
+        (c.assignedSNs || []).forEach((a) =>
+          daftar.push({ idBarang: a.idKomp, sns: a.sns || [] }),
+        );
+      }
+      daftar.forEach(({ idBarang, sns }) => {
+        const db = inv.find((i) => i.id == idBarang);
+        sns.forEach((sn) =>
+          entries.push({
+            aksesoris: false,
+            idBarang,
+            sn,
+            nama: db?.nama || "",
+            status: "kembali",
+            kondisi: kondisiUnit(db, sn),
+            catatan: catatanUnit(db, sn) || "",
+          }),
+        );
+      });
+    });
+    if (modeKurang) {
+      aksesorisTrx(trx).forEach((nama) =>
+        entries.push({
+          aksesoris: true,
+          idBarang: null,
+          sn: "",
+          nama,
+          status: "kembali",
+          kondisi: "baik",
+          catatan: "",
+        }),
+      );
+    }
+
+    // Modal checklist — catat kondisi tiap unit & tandai barang yang belum balik.
+    // Batal = tidak menyimpan apa-apa; transaksi tetap Disewa (alur lama tak jalan).
+    const logKondisi = [];
+    let hasil = [];
+    if (entries.length > 0) {
+      hasil = await new Promise((resolve) => {
+        setKondisiModal({
+          mode: modeKurang ? "kurang" : "normal",
+          judul: `${modeKurang ? "Barang Kembali" : "Kondisi Barang Kembali"} - ${trx.penyewa}`,
+          entries,
+          resolve,
+        });
+      });
+      if (!hasil) return; // batal: tidak simpan apa-apa
+    }
+
+    // Hanya S/N berstatus "kembali" yang dibebaskan ke stok; "belum"/"hilang"
+    // ditahan (tidak dikembalikan ke inventory.sns) agar tak bisa dibooking.
+    const kurangSet = new Set(
+      hasil
+        .filter((e) => !e.aksesoris && e.status !== "kembali")
+        .map((e) => `${e.idBarang}|${e.sn}`),
+    );
     (trx.items || []).forEach((c) => {
       if (c.ref?.jenis === "satuan") {
-        let db = inv.find((i) => i.id == c.idBarang);
+        const db = inv.find((i) => i.id == c.idBarang);
         if (db) {
           const rujuk = snsDirujukLainnya(t, trx.id, c.idBarang);
-          let snList = pisahSN(c.sn);
-          snList.forEach((s) => {
+          pisahSN(c.sn).forEach((s) => {
+            if (kurangSet.has(`${c.idBarang}|${s}`)) return;
             if (!rujuk.has(s) && !db.sns.includes(s)) db.sns.push(s);
           });
           invDiubah.add(db.id);
         }
       } else {
         (c.assignedSNs || []).forEach((a) => {
-          let db = inv.find((i) => i.id == a.idKomp);
+          const db = inv.find((i) => i.id == a.idKomp);
           if (db) {
             const rujuk = snsDirujukLainnya(t, trx.id, a.idKomp);
-            a.sns.forEach((s) => {
+            (a.sns || []).forEach((s) => {
+              if (kurangSet.has(`${a.idKomp}|${s}`)) return;
               if (!rujuk.has(s) && !db.sns.includes(s)) db.sns.push(s);
             });
             invDiubah.add(db.id);
@@ -749,75 +829,54 @@ export default function StatusPage() {
         });
       }
     });
-
-    // Modal kondisi barang kembali — catat kondisi tiap unit S/N sebelum simpan.
-    // Batal = tidak menyimpan apa-apa; transaksi tetap Disewa (alur lama tak jalan).
-    const logKondisi = [];
-    {
-      const entries = [];
-      (trx.items || []).forEach((c) => {
-        const daftar = [];
-        if (c.ref?.jenis === "satuan") {
-          daftar.push({
-            idBarang: c.idBarang,
-            sns: pisahSN(c.sn),
-          });
-        } else {
-          (c.assignedSNs || []).forEach((a) =>
-            daftar.push({ idBarang: a.idKomp, sns: a.sns || [] }),
-          );
-        }
-        daftar.forEach(({ idBarang, sns }) => {
-          const db = inv.find((i) => i.id == idBarang);
-          sns.forEach((sn) =>
-            entries.push({
-              idBarang,
-              sn,
-              nama: db?.nama || "",
-              kondisi: kondisiUnit(db, sn),
-              catatan: catatanUnit(db, sn) || "",
-            }),
-          );
-        });
+    // Kondisi hanya dicatat untuk unit yang kembali.
+    hasil
+      .filter((e) => !e.aksesoris && e.status === "kembali")
+      .forEach((e) => {
+        const db = inv.find((i) => i.id == e.idBarang);
+        if (!db) return;
+        db.kondisi_sn = { ...(db.kondisi_sn || {}) };
+        if (e.kondisi === "baik") delete db.kondisi_sn[e.sn];
+        else
+          db.kondisi_sn[e.sn] = {
+            kondisi: e.kondisi,
+            catatan: e.catatan?.trim() || null,
+          };
+        invDiubah.add(db.id);
+        logKondisi.push(
+          `ubah kondisi: ${e.sn} → ${e.kondisi}${e.catatan?.trim() ? ` (${e.catatan.trim()})` : ""}`,
+        );
       });
-      if (entries.length > 0) {
-        const hasil = await new Promise((resolve) => {
-          setKondisiModal({
-            judul: `Kondisi Barang Kembali - ${trx.penyewa}`,
-            entries,
-            resolve,
-          });
-        });
-        if (!hasil) return; // batal: tidak simpan apa-apa
-        hasil.forEach((e) => {
-          const db = inv.find((i) => i.id == e.idBarang);
-          if (!db) return;
-          db.kondisi_sn = { ...(db.kondisi_sn || {}) };
-          if (e.kondisi === "baik") delete db.kondisi_sn[e.sn];
-          else
-            db.kondisi_sn[e.sn] = {
-              kondisi: e.kondisi,
-              catatan: e.catatan?.trim() || null,
-            };
-          invDiubah.add(db.id);
-          logKondisi.push(
-            `ubah kondisi: ${e.sn} → ${e.kondisi}${e.catatan?.trim() ? ` (${e.catatan.trim()})` : ""}`,
-          );
-        });
-      }
-    }
+    const hasilKurang = hasil
+      .filter((e) => e.status !== "kembali")
+      .map((e) => ({
+        aksesoris: !!e.aksesoris,
+        idBarang: e.aksesoris ? null : e.idBarang,
+        sn: e.aksesoris ? "" : e.sn,
+        nama: e.nama,
+        status: e.status,
+      }));
 
     trx.waktu_kembali_aktual = aktual.toISOString();
     trx.denda = denda;
     trx.total_akhir = (trx.biaya || 0) + denda;
+    const adaKurang = hasilKurang.length > 0;
     const statusBaru =
-      getFITUR().boardBelumSelesai && hitungPembayaran(trx).status !== "Lunas"
+      adaKurang ||
+      (getFITUR().boardBelumSelesai && hitungPembayaran(trx).status !== "Lunas")
         ? "Belum Selesai"
         : "Selesai";
     trx.status = statusBaru;
     trx.riwayatDilayani = [
       ...(trx.riwayatDilayani || []),
-      { aksi: "terima", nama: namaPelayan, tgl: new Date().toISOString() },
+      adaKurang
+        ? {
+            aksi: "terima_kurang",
+            nama: namaPelayan,
+            tgl: new Date().toISOString(),
+            kurang: hasilKurang,
+          }
+        : { aksi: "terima", nama: namaPelayan, tgl: new Date().toISOString() },
     ];
     trx.dilayani_oleh = namaPelayan;
     if (!(await updateTransactions([trx])))
@@ -831,15 +890,31 @@ export default function StatusPage() {
     if (
       !(await tambahLogs([
         buatLog(
-          statusBaru === "Selesai"
-            ? "Masuk (Selesai)"
-            : "Masuk (Belum Selesai)",
+          adaKurang
+            ? "Masuk (Barang Kurang)"
+            : statusBaru === "Selesai"
+              ? "Masuk (Selesai)"
+              : "Masuk (Belum Selesai)",
           "-",
           `Denda: ${formatRupiah(denda)}`,
           aktual.toISOString(),
           namaPelayan,
           `${trx.penyewa} • ${trx.no_invoice}`,
         ),
+        ...(adaKurang
+          ? [
+              buatLog(
+                "Barang Kurang",
+                hasilKurang
+                  .map((x) => `${x.nama}${x.sn ? ` (${x.sn})` : ""}: ${x.status}`)
+                  .join(", "),
+                "-",
+                aktual.toISOString(),
+                namaPelayan,
+                `${trx.penyewa} • ${trx.no_invoice}`,
+              ),
+            ]
+          : []),
         // Log entri kondisi terpisah (bukan prioritas, tapi data kondisi tetap tersimpan).
         ...(logKondisi.length > 0
           ? [
@@ -857,13 +932,95 @@ export default function StatusPage() {
     )
       return notify("Barang diterima, tapi gagal mencatat log.", "error");
     setRefresh((r) => r + 1);
-    notify(`Barang sudah diterima.\nTotal: ${formatRupiah(trx.total_akhir)}`);
-    if (hitungPembayaran(trx).status !== "Lunas") bukaBayar(trx);
+    notify(
+      adaKurang
+        ? `Barang diterima sebagian.\n${hasilKurang.length} barang belum kembali — ditandai "Kurang" di board.`
+        : `Barang sudah diterima.\nTotal: ${formatRupiah(trx.total_akhir)}`,
+    );
+    if (!adaKurang && hitungPembayaran(trx).status !== "Lunas") bukaBayar(trx);
+  }
+
+  // Lengkapi pengembalian: tandai barang "Kurang" yang sudah datang, kembalikan
+  // S/N-nya ke stok, dan tutup transaksi bila sudah lengkap + lunas.
+  async function prosesLengkapi(trxId) {
+    const trx = await getTransactionById(trxId);
+    if (!trx) return;
+    const kurang = kurangTrx(trx);
+    if (!kurang.length) return;
+    const hasil = await new Promise((resolve) =>
+      setLengkapiModal({
+        judul: `Barang Kurang - ${trx.penyewa}`,
+        entries: kurang.map((x) => ({ ...x, balik: true })),
+        resolve,
+      }),
+    );
+    if (!hasil) return;
+    const balik = hasil.filter((e) => e.balik);
+    if (!balik.length)
+      return notify("Tidak ada barang yang ditandai kembali.", "error");
+
+    const inv = await getInventory();
+    const t = await getTransactions();
+    const invDiubah = new Set();
+    balik
+      .filter((e) => !e.aksesoris && e.idBarang != null)
+      .forEach((e) => {
+        const db = inv.find((i) => i.id == e.idBarang);
+        if (!db) return;
+        const rujuk = snsDirujukLainnya(t, trx.id, e.idBarang);
+        if (!rujuk.has(e.sn) && !db.sns.includes(e.sn)) db.sns.push(e.sn);
+        invDiubah.add(db.id);
+      });
+
+    const namaPelayan = (await getNamaInvoice()) || "-";
+    trx.riwayatDilayani = [
+      ...(trx.riwayatDilayani || []),
+      {
+        aksi: "lengkapi",
+        nama: namaPelayan,
+        tgl: new Date().toISOString(),
+        kembali: balik.map((e) => ({
+          aksesoris: !!e.aksesoris,
+          idBarang: e.aksesoris ? null : e.idBarang,
+          sn: e.aksesoris ? "" : e.sn,
+          nama: e.nama,
+        })),
+      },
+    ];
+    const sisa = kurangTrx(trx);
+    if (!sisa.length && hitungPembayaran(trx).status === "Lunas")
+      trx.status = "Selesai";
+    if (!(await updateTransactions([trx])))
+      return notify("Gagal menyimpan. Silakan coba lagi.", "error");
+    if (!(await updateInventory(inv.filter((i) => invDiubah.has(i.id)))))
+      return notify(
+        "Tersimpan, tapi gagal memperbarui stok. Cek inventaris!",
+        "error",
+      );
+    await tambahLogs([
+      buatLog(
+        "Lengkapi Barang",
+        balik.map((e) => `${e.nama}${e.sn ? ` (${e.sn})` : ""}`).join(", "),
+        "-",
+        new Date().toISOString(),
+        namaPelayan,
+        `${trx.penyewa} • ${trx.no_invoice}`,
+      ),
+    ]);
+    setLengkapiModal(null);
+    setRefresh((r) => r + 1);
+    notify(
+      sisa.length
+        ? `Barang dikembalikan. Sisa kurang: ${sisa.length}.`
+        : "Semua barang lengkap. Transaksi ditutup.",
+    );
   }
 
   function submitKondisiModal() {
     if (!kondisiModal) return;
     for (const e of kondisiModal.entries) {
+      if (e.aksesoris) continue;
+      if (kondisiModal.mode === "kurang" && e.status !== "kembali") continue;
       if (e.kondisi === "bermasalah" && !String(e.catatan || "").trim())
         return notify(
           `Catatan wajib untuk S/N ${e.sn} yang bermasalah!`,
@@ -1324,6 +1481,7 @@ export default function StatusPage() {
                           onChat={onChat}
                           onPaksaSelesai={onPaksaSelesai}
                           paksaSiap={siapPaksaSelesai(t)}
+                          onLengkapi={prosesLengkapi}
                           onDragStart={handleDragStart}
                           onDragEnd={handleDragEnd}
                         />
@@ -1419,6 +1577,17 @@ export default function StatusPage() {
           setModal={setKondisiModal}
           onSubmit={submitKondisiModal}
           userRole={userRole}
+        />
+      )}
+
+      {typeof document !== "undefined" && lengkapiModal && (
+        <ModalLengkapiKurang
+          modal={lengkapiModal}
+          setModal={setLengkapiModal}
+          onSubmit={() => {
+            lengkapiModal.resolve(lengkapiModal.entries);
+            setLengkapiModal(null);
+          }}
         />
       )}
 

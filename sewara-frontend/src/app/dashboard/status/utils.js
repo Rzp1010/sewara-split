@@ -89,3 +89,35 @@ export function rentangTanggal(kunci, kustomMulai = "", kustomAkhir = "") {
   }
   return null;
 }
+
+// Nama aksesoris (printilan) yang disewa: yang dicentang + custom dipisah koma.
+export function aksesorisTrx(trx) {
+  const terpilih = Array.isArray(trx?.printilan?.terpilih)
+    ? trx.printilan.terpilih
+    : [];
+  const custom = String(trx?.printilan?.custom || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return [...new Set([...terpilih, ...custom])];
+}
+
+// Kunci identitas satu baris barang (kurang/balik): unit = idBarang+sn,
+// aksesoris = nama.
+export const kunciKurang = (x) =>
+  `${x.aksesoris ? "a" : "u"}|${x.idBarang ?? ""}|${x.sn ?? ""}|${x.nama ?? ""}`;
+
+// Barang yang MASIH kurang untuk sebuah transaksi. Dibaca dari jejak
+// riwayatDilayani: "terima_kurang" menetapkan daftarnya, "lengkapi" menghapus
+// yang sudah datang. Baris: { aksesoris, idBarang, sn, nama, status }.
+export function kurangTrx(trx) {
+  let sisa = [];
+  for (const r of trx?.riwayatDilayani || []) {
+    if (r.aksi === "terima_kurang") sisa = [...(r.kurang || [])];
+    else if (r.aksi === "lengkapi") {
+      const balik = new Set((r.kembali || []).map(kunciKurang));
+      sisa = sisa.filter((x) => !balik.has(kunciKurang(x)));
+    }
+  }
+  return sisa;
+}

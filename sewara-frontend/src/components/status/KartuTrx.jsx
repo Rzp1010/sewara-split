@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { hitungPembayaran } from "@/lib/utils";
-import { formatJam } from "@/app/dashboard/status/utils";
+import { formatJam, kurangTrx } from "@/app/dashboard/status/utils";
 
 const KartuTrx = memo(function KartuTrx({
   t,
@@ -18,11 +18,13 @@ const KartuTrx = memo(function KartuTrx({
   onInvoice,
   onChat,
   onPaksaSelesai,
+  onLengkapi,
   paksaSiap = false,
   onDragStart,
   onDragEnd,
 }) {
   const pay = hitungPembayaran(t);
+  const kurang = kurangTrx(t);
   const aktif = t.status === "Booking" || t.status === "Disewa";
   const tutupMenu = (e, aksi) => {
     e.currentTarget.closest("details")?.removeAttribute("open");
@@ -48,6 +50,11 @@ const KartuTrx = memo(function KartuTrx({
       <p className="mb-0 truncate text-[13px] font-bold text-[var(--text-primary)]">{t.penyewa}</p>
       <p className="mb-0 text-[11px] text-[var(--text-secondary)]">Ambil <b className="font-semibold text-[var(--text-primary)]">{formatJam(t.waktu_ambil_rencana)}</b></p>
       <p className={`mb-0 text-[11px] ${kolom === "Telat" ? "text-[var(--color-danger-text)]" : "text-[var(--text-secondary)]"}`}>Kembali {formatJam(t.waktu_kembali_rencana)} · {t.durasi_teks}</p>
+      {kurang.length > 0 && (
+        <p className="mb-0 text-[11px] font-semibold text-[var(--color-warning-text)]">
+          Kurang {kurang.length} barang
+        </p>
+      )}
       <div className="mt-1 flex items-center justify-between gap-1.5">
         <button
           type="button"
@@ -88,6 +95,7 @@ const KartuTrx = memo(function KartuTrx({
             <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="ui-status-menu__item">Detail</button>
             <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="ui-status-menu__item">Bayar</button>
             {paksaSiap && <button type="button" onClick={(e) => tutupMenu(e, () => onPaksaSelesai(t))} className="ui-status-menu__item">Paksa selesai</button>}
+            {kurang.length > 0 && <button type="button" onClick={(e) => tutupMenu(e, () => onLengkapi(t.id))} className="ui-status-menu__item">Lengkapi kembali</button>}
             {t.status === "Disewa" && <button type="button" onClick={(e) => tutupMenu(e, () => onPerpanjang(t.id))} className="ui-status-menu__item">Perpanjang</button>}
             {aktif && <>
               <button type="button" onClick={(e) => tutupMenu(e, () => onEdit(t))} className="ui-status-menu__item">Edit booking</button>
