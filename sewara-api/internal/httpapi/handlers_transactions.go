@@ -581,3 +581,58 @@ func (s *Server) handleTransactionsPaksaSelesai(w http.ResponseWriter, r *http.R
 	}
 	writeSuccess(w, http.StatusOK, map[string]any{"transaction": hasil})
 }
+
+// handleTransactionsKembali memproses serah-terima kembali dalam satu transaksi
+// DB: status induk, riwayatDilayani, dan mutasi inventory.sns/kondisi_sn commit
+// bersama. Dua mode ditentukan status transaksi saat ini ("Disewa" -> terima,
+// "Belum Selesai" -> lengkapi). Server jadi otoritas stok; frontend hanya
+// mengirim checklist + denda.
+func (s *Server) handleTransactionsKembali(w http.ResponseWriter, r *http.Request, me db.Identity) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeValidationError(w, "id transaksi tidak valid.", nil)
+		return
+	}
+
+	var in db.KembaliInput
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
+		writeValidationError(w, "Body permintaan tidak valid.", nil)
+		return
+	}
+	// Rentang sama dengan SaveTransaction: nilai uang tidak boleh negatif.
+	if in.Denda < 0 {
+		writeValidationError(w, "denda harus >= 0.", nil)
+		return
+	}
+	// Status induk: kosong = server yang menentukan; selain itu harus enum sah.
+	switch in.Status {
+	case "", "Selesai", "Belum Selesai":
+	default:
+		writeValidationError(w, "Status transaksi tidak valid.", nil)
+		return
+	}
+	for i, e := range in.Entries {
+		switch strings.TrimSpace(e.Status) {
+		case "kembali", "belum", "hilang":
+		default:
+			writeValidationError(w, fmt.Sprintf("Status entri ke-%d tidak valid.", i+1), nil)
+			return
+		}
+	}
+
+	hasil, err := s.db.KembalikanBarang(r.Context(), me.UserID, id, me.NamaLengkap, in)
+	if err != nil {
+		switch {
+		case errors.Is(err, db.ErrTransisiTidakSah):
+			writeValidationError(w, "Transaksi tidak dalam status yang bisa dikembalikan.", nil)
+		case errors.Is(err, db.ErrNotFound):
+			writeError(w, http.StatusNotFound, CodeNotFound, "Transaction not found")
+		default:
+			s.log.Error("gagal memproses pengembalian", "err", err, "id", id)
+			writeError(w, http.StatusInternalServerError, CodeInternalError, "Terjadi kesalahan server. Coba lagi.")
+		}
+		return
+	}
+	go s.notifyTransaksiTelegram("UPDATE", hasil, nil, nil)
+	writeSuccess(w, http.StatusOK, map[string]any{"transaction": hasil})
+}

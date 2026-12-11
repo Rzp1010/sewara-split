@@ -103,6 +103,7 @@ func New(cfg config.Config, log *slog.Logger, database *db.DB, store *storage.St
 	mux.HandleFunc("GET /api/transactions/{id}", s.requireAuth(s.handleTransactionsDetailGet))
 	mux.HandleFunc("PATCH /api/transactions/{id}", s.requireAuth(s.handleTransactionsDetailPatch))
 	mux.HandleFunc("POST /api/transactions/{id}/paksa-selesai", s.requireAuth(s.handleTransactionsPaksaSelesai))
+	mux.HandleFunc("POST /api/transactions/{id}/kembali", s.requireAuth(s.handleTransactionsKembali))
 
 	// Transaction items.
 	mux.HandleFunc("GET /api/transaction-items", s.requireAuth(s.handleTransactionItemsGet))

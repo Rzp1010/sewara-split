@@ -420,6 +420,25 @@ export async function paksaSelesaiTransaksi(id, catatan = '') {
   }
 }
 
+/**
+ * Proses serah-terima kembali (terima / lengkapi) di server: status, riwayat,
+ * dan mutasi stok inventory.sns/kondisi_sn ditulis atomik dalam satu transaksi.
+ * Payload: { denda, waktu_kembali_aktual?, status, entries:[...] }.
+ * Return transaksi hasil, atau null saat gagal.
+ */
+export async function kembalikanTransaksi(id, payload) {
+  _dbError = null;
+  try {
+    const { transaction } = await api.transactions.kembali(id, payload);
+    kirimEventData();
+    return transaction;
+  } catch (e) {
+    _dbError = e.message;
+    laporError(`Gagal memproses pengembalian: ${e.message}`);
+    return null;
+  }
+}
+
 /** Simpan satu transaksi atomic (backend pakai RPC). */
 export async function saveTransactionAtomic(transactionData, items = [], payments = []) {
   const { transaction } = await api.transactions.create({

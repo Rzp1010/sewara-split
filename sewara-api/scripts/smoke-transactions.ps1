@@ -655,6 +655,110 @@ try {
     $r = Invoke-Api 'POST' "/api/transactions/$txPaksaBaru/paksa-selesai" $cookieB '{}'
     Add-Hasil 'Paksa selesai tenant lain -> 404' $r.Status 404 ''
 
+    # ===== Kembali: POST /api/transactions/{id}/kembali =====
+    # Serah-terima kembali atomik: status + riwayatDilayani + mutasi inventory.sns
+    # dalam satu transaksi DB. "Disewa" -> terima; "Belum Selesai" -> lengkapi.
+
+    # tanpa cookie -> 401
+    $r = Invoke-Api 'POST' '/api/transactions/9999999/kembali' $null '{"entries":[]}'
+    Add-Hasil 'Kembali tanpa cookie -> 401' $r.Status 401 ''
+
+    # id tidak ada -> 404
+    $r = Invoke-Api 'POST' '/api/transactions/9999999/kembali' $cookieA '{"entries":[]}'
+    Add-Hasil 'Kembali id tidak ada -> 404' $r.Status 404 ''
+
+    # Setup: inventory owner A + transaksi Disewa dengan dua S/N.
+    $invKB = 0
+    $r = Invoke-Api 'POST' '/api/inventory' $cookieA (@{ nama = ('Tenda-KB-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()); jenis = 'satuan' } | ConvertTo-Json -Compress)
+    $invKB = ($r.Body | ConvertFrom-Json).data.inventory.id
+    Add-Hasil 'Kembali~setup: POST inventory owner A' ([int]($r.Status -eq 200 -and $invKB -gt 0)) 1 "HTTP=$($r.Status) id=$invKB"
+
+    $txKB1 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 500
+    $bodyKB1 = @{
+        id = $txKB1; no_invoice = 'INV-KB1-' + $txKB1; penyewa = 'Kembali Satu'; status = 'Disewa'
+        biaya = 100000; total_akhir = 100000
+        items = @(@{ inventory_id = $invKB; item_name = 'Tenda KB'; qty = 2; unit_price = 50000; subtotal = 100000; serial_number = 'SN-KB-1, SN-KB-2' })
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyKB1
+    Add-Hasil 'Kembali~setup: POST transaksi Disewa 2 S/N' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
+    # Terima semua kembali -> 200 status Selesai, kedua S/N masuk pool.
+    $bodyTerima = @{
+        denda = 0
+        waktu_kembali_aktual = (Get-Date).ToUniversalTime().ToString('o')
+        status = 'Selesai'
+        entries = @(
+            @{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-1'; nama = 'Tenda KB'; status = 'kembali'; kondisi = 'baik'; catatan = '' },
+            @{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-2'; nama = 'Tenda KB'; status = 'kembali'; kondisi = 'baik'; catatan = '' }
+        )
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieA $bodyTerima
+    $hasilTerima = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Kembali terima semua -> 200 status Selesai' ([int]($r.Status -eq 200 -and $hasilTerima.status -eq 'Selesai')) 1 "HTTP=$($r.Status) status=$($hasilTerima.status)"
+
+    $nPool12 = Get-Count "SELECT count(*) FROM inventory WHERE id=$invKB AND sns ? 'SN-KB-1' AND sns ? 'SN-KB-2'"
+    Add-Hasil 'DB: kedua S/N masuk inventory.sns' ([int]($nPool12 -eq 1)) 1 "count=$nPool12"
+
+    $sqlRiwayatTerima = 'SELECT count(*) FROM transactions t WHERE id=' + $txKB1 + ' AND to_jsonb(t)::text LIKE ''%terima%'''
+    $nRiwayatTerima = Get-Count $sqlRiwayatTerima
+    Add-Hasil 'DB: riwayatDilayani memuat terima' ([int]($nRiwayatTerima -eq 1)) 1 "count=$nRiwayatTerima"
+
+    # Terima kurang: satu S/N ditahan (belum), status dipaksa Belum Selesai.
+    $txKB2 = $txKB1 + 1
+    $bodyKB2 = @{
+        id = $txKB2; no_invoice = 'INV-KB2-' + $txKB2; penyewa = 'Kembali Kurang'; status = 'Disewa'
+        biaya = 50000; total_akhir = 50000
+        items = @(@{ inventory_id = $invKB; item_name = 'Tenda KB'; qty = 1; unit_price = 50000; subtotal = 50000; serial_number = 'SN-KB-3' })
+    } | ConvertTo-Json -Depth 6 -Compress
+    $r = Invoke-Api 'POST' '/api/transactions' $cookieA $bodyKB2
+    Add-Hasil 'Kembali~setup: POST transaksi Disewa SN-KB-3' ([int]($r.Status -eq 200)) 1 "HTTP=$($r.Status)"
+
+    $bodyKurang = @{
+        denda = 0
+        waktu_kembali_aktual = (Get-Date).ToUniversalTime().ToString('o')
+        status = 'Selesai'
+        entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-3'; nama = 'Tenda KB'; status = 'belum'; kondisi = ''; catatan = '' })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB2/kembali" $cookieA $bodyKurang
+    $hasilKurang = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Kembali terima kurang -> status dipaksa Belum Selesai' ([int]($r.Status -eq 200 -and $hasilKurang.status -eq 'Belum Selesai')) 1 "HTTP=$($r.Status) status=$($hasilKurang.status)"
+
+    $nPool3Held = Get-Count "SELECT count(*) FROM inventory WHERE id=$invKB AND NOT (sns ? 'SN-KB-3')"
+    Add-Hasil 'DB: S/N kurang TIDAK masuk pool' ([int]($nPool3Held -eq 1)) 1 "count=$nPool3Held"
+
+    $sqlRiwayatKurang = 'SELECT count(*) FROM transactions t WHERE id=' + $txKB2 + ' AND to_jsonb(t)::text LIKE ''%terima_kurang%'''
+    $nRiwayatKurang = Get-Count $sqlRiwayatKurang
+    Add-Hasil 'DB: riwayatDilayani memuat terima_kurang' ([int]($nRiwayatKurang -eq 1)) 1 "count=$nRiwayatKurang"
+
+    # Lengkapi: S/N kurang datang -> masuk pool, transaksi ditutup.
+    $bodyLengkapi = @{
+        denda = 0
+        status = 'Selesai'
+        entries = @(@{ aksesoris = $false; idBarang = $invKB; sn = 'SN-KB-3'; nama = 'Tenda KB'; status = 'kembali' })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB2/kembali" $cookieA $bodyLengkapi
+    $hasilLengkapi = ($r.Body | ConvertFrom-Json).data.transaction
+    Add-Hasil 'Kembali lengkapi -> 200 status Selesai' ([int]($r.Status -eq 200 -and $hasilLengkapi.status -eq 'Selesai')) 1 "HTTP=$($r.Status) status=$($hasilLengkapi.status)"
+
+    $nPool3Back = Get-Count "SELECT count(*) FROM inventory WHERE id=$invKB AND sns ? 'SN-KB-3'"
+    Add-Hasil 'DB: S/N kurang kembali ke pool' ([int]($nPool3Back -eq 1)) 1 "count=$nPool3Back"
+
+    # Status transaksi tak sah (Booking) -> 400.
+    $r = Invoke-Api 'POST' "/api/transactions/$txEdit/kembali" $cookieA '{"entries":[]}'
+    Add-Hasil 'Kembali status Booking -> 400' $r.Status 400 ''
+
+    # Entri status di luar enum -> 400.
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieA '{"status":"Selesai","entries":[{"status":"ngawur"}]}'
+    Add-Hasil 'Kembali entri status invalid -> 400' $r.Status 400 ''
+
+    # Denda negatif -> 400 (rentang sama dengan SaveTransaction).
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieA '{"denda":-1,"entries":[]}'
+    Add-Hasil 'Kembali denda negatif -> 400' $r.Status 400 ''
+
+    # Tenant lain -> 404 (RLS menyembunyikan baris).
+    $r = Invoke-Api 'POST' "/api/transactions/$txKB1/kembali" $cookieB '{"entries":[]}'
+    Add-Hasil 'Kembali tenant lain -> 404' $r.Status 404 ''
+
     Write-Host ''
     $hasil | Format-Table -AutoSize | Out-String | Write-Host
 

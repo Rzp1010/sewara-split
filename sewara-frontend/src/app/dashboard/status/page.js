@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, updateInventory, getTransactions, getTransactionById, updateTransactions, paksaSelesaiTransaksi, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
+import { getSetting, getInventory, getTransactions, getTransactionById, updateTransactions, paksaSelesaiTransaksi, kembalikanTransaksi, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {
@@ -16,7 +16,6 @@ import {
   hitungPembayaran,
   kondisiUnit,
   catatanUnit,
-  snsDirujukLainnya,
   snsBebasPerPeriode,
 } from "@/lib/utils";
 import { pisahSN, snsKeluarSekarang } from "@/lib/booking/helpers";
@@ -62,7 +61,7 @@ const ChatPanelTransaksi = dynamic(
 );
 
 import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "./constants";
-import { fmtYMD, buatLog, formatJam, statusBadge, kurangTrx, aksesorisTrx } from "./utils";
+import { fmtYMD, buatLog, formatJam, statusBadge, kurangTrx, aksesorisTrx, kunciKurang } from "./utils";
 import { useStatusData } from "./hooks/useStatusData";
 import { useChatBadge } from "./hooks/useChatBadge";
 import { useBoardScroll } from "./hooks/useBoardScroll";
@@ -734,11 +733,8 @@ export default function StatusPage() {
     if (!pintu) return;
     const modeKurang = pintu === "kurang";
 
-    // Daftar transaksi penuh (dengan items) untuk cek S/N yang masih dipinjam
-    // booking lain — getTransactionById di atas tidak cukup untuk ini.
-    const t = await getTransactions();
+    // Stok inventaris untuk mengisi nama/kondisi awal tiap unit checklist.
     const inv = await getInventory();
-    const invDiubah = new Set();
 
     // Entri checklist: tiap unit ber-S/N (item + komponen paket) + tiap aksesoris.
     // Mode kurang menambah kolom status per baris; mode normal hanya kondisi.
@@ -797,95 +793,43 @@ export default function StatusPage() {
       if (!hasil) return; // batal: tidak simpan apa-apa
     }
 
-    // Hanya S/N berstatus "kembali" yang dibebaskan ke stok; "belum"/"hilang"
-    // ditahan (tidak dikembalikan ke inventory.sns) agar tak bisa dibooking.
-    const kurangSet = new Set(
-      hasil
-        .filter((e) => !e.aksesoris && e.status !== "kembali")
-        .map((e) => `${e.idBarang}|${e.sn}`),
-    );
-    (trx.items || []).forEach((c) => {
-      if (c.ref?.jenis === "satuan") {
-        const db = inv.find((i) => i.id == c.idBarang);
-        if (db) {
-          const rujuk = snsDirujukLainnya(t, trx.id, c.idBarang);
-          pisahSN(c.sn).forEach((s) => {
-            if (kurangSet.has(`${c.idBarang}|${s}`)) return;
-            if (!rujuk.has(s) && !db.sns.includes(s)) db.sns.push(s);
-          });
-          invDiubah.add(db.id);
-        }
-      } else {
-        (c.assignedSNs || []).forEach((a) => {
-          const db = inv.find((i) => i.id == a.idKomp);
-          if (db) {
-            const rujuk = snsDirujukLainnya(t, trx.id, a.idKomp);
-            (a.sns || []).forEach((s) => {
-              if (kurangSet.has(`${a.idKomp}|${s}`)) return;
-              if (!rujuk.has(s) && !db.sns.includes(s)) db.sns.push(s);
-            });
-            invDiubah.add(db.id);
-          }
-        });
-      }
-    });
-    // Kondisi hanya dicatat untuk unit yang kembali.
-    hasil
-      .filter((e) => !e.aksesoris && e.status === "kembali")
-      .forEach((e) => {
-        const db = inv.find((i) => i.id == e.idBarang);
-        if (!db) return;
-        db.kondisi_sn = { ...(db.kondisi_sn || {}) };
-        if (e.kondisi === "baik") delete db.kondisi_sn[e.sn];
-        else
-          db.kondisi_sn[e.sn] = {
-            kondisi: e.kondisi,
-            catatan: e.catatan?.trim() || null,
-          };
-        invDiubah.add(db.id);
-        logKondisi.push(
-          `ubah kondisi: ${e.sn} → ${e.kondisi}${e.catatan?.trim() ? ` (${e.catatan.trim()})` : ""}`,
-        );
-      });
-    const hasilKurang = hasil
-      .filter((e) => e.status !== "kembali")
-      .map((e) => ({
-        aksesoris: !!e.aksesoris,
-        idBarang: e.aksesoris ? null : e.idBarang,
-        sn: e.aksesoris ? "" : e.sn,
-        nama: e.nama,
-        status: e.status,
-      }));
-
-    trx.waktu_kembali_aktual = aktual.toISOString();
-    trx.denda = denda;
-    trx.total_akhir = (trx.biaya || 0) + denda;
+    // Kirim checklist ke server; server jadi otoritas stok (mutasi inventory.sns
+    // + kondisi_sn atomik bersama status). Entri tanpa status dianggap "kembali".
+    const hasilKirim = (hasil.length ? hasil : entries).map((e) => ({
+      aksesoris: !!e.aksesoris,
+      idBarang: e.aksesoris ? null : (e.idBarang ?? null),
+      sn: e.aksesoris ? "" : e.sn || "",
+      nama: e.nama || "",
+      status: e.status || "kembali",
+      kondisi: e.aksesoris ? "" : e.kondisi || "",
+      catatan: e.aksesoris ? "" : e.catatan || "",
+    }));
+    const hasilKurang = hasilKirim.filter((e) => e.status !== "kembali");
     const adaKurang = hasilKurang.length > 0;
+    const cekLunas = { ...trx, denda, total_akhir: (trx.biaya || 0) + denda };
     const statusBaru =
       adaKurang ||
-      (getFITUR().boardBelumSelesai && hitungPembayaran(trx).status !== "Lunas")
+      (getFITUR().boardBelumSelesai && hitungPembayaran(cekLunas).status !== "Lunas")
         ? "Belum Selesai"
         : "Selesai";
-    trx.status = statusBaru;
-    trx.riwayatDilayani = [
-      ...(trx.riwayatDilayani || []),
-      adaKurang
-        ? {
-            aksi: "terima_kurang",
-            nama: namaPelayan,
-            tgl: new Date().toISOString(),
-            kurang: hasilKurang,
-          }
-        : { aksi: "terima", nama: namaPelayan, tgl: new Date().toISOString() },
-    ];
-    trx.dilayani_oleh = namaPelayan;
-    if (!(await updateTransactions([trx])))
+    // Log kondisi hanya unit yang kembali & kondisinya berubah (audit terpisah).
+    hasilKirim
+      .filter((e) => !e.aksesoris && e.status === "kembali" && e.kondisi)
+      .forEach((e) => {
+        if (e.kondisi === "baik") return;
+        logKondisi.push(
+          `ubah kondisi: ${e.sn} → ${e.kondisi}${e.catatan ? ` (${e.catatan})` : ""}`,
+        );
+      });
+
+    const updated = await kembalikanTransaksi(trx.id, {
+      denda,
+      waktu_kembali_aktual: aktual.toISOString(),
+      status: statusBaru,
+      entries: hasilKirim,
+    });
+    if (!updated)
       return notify("Gagal menyimpan status. Silakan coba lagi.", "error");
-    if (!(await updateInventory(inv.filter((i) => invDiubah.has(i.id)))))
-      return notify(
-        "Status tersimpan, tapi gagal mengembalikan stok. Cek inventaris!",
-        "error",
-      );
 
     if (
       !(await tambahLogs([
@@ -935,9 +879,10 @@ export default function StatusPage() {
     notify(
       adaKurang
         ? `Barang diterima sebagian.\n${hasilKurang.length} barang belum kembali — ditandai "Kurang" di board.`
-        : `Barang sudah diterima.\nTotal: ${formatRupiah(trx.total_akhir)}`,
+        : `Barang sudah diterima.\nTotal: ${formatRupiah(updated.total_akhir)}`,
     );
-    if (!adaKurang && hitungPembayaran(trx).status !== "Lunas") bukaBayar(trx);
+    if (!adaKurang && hitungPembayaran(updated).status !== "Lunas")
+      bukaBayar(updated);
   }
 
   // Lengkapi pengembalian: tandai barang "Kurang" yang sudah datang, kembalikan
@@ -959,44 +904,29 @@ export default function StatusPage() {
     if (!balik.length)
       return notify("Tidak ada barang yang ditandai kembali.", "error");
 
-    const inv = await getInventory();
-    const t = await getTransactions();
-    const invDiubah = new Set();
-    balik
-      .filter((e) => !e.aksesoris && e.idBarang != null)
-      .forEach((e) => {
-        const db = inv.find((i) => i.id == e.idBarang);
-        if (!db) return;
-        const rujuk = snsDirujukLainnya(t, trx.id, e.idBarang);
-        if (!rujuk.has(e.sn) && !db.sns.includes(e.sn)) db.sns.push(e.sn);
-        invDiubah.add(db.id);
-      });
-
     const namaPelayan = (await getNamaInvoice()) || "-";
-    trx.riwayatDilayani = [
-      ...(trx.riwayatDilayani || []),
-      {
-        aksi: "lengkapi",
-        nama: namaPelayan,
-        tgl: new Date().toISOString(),
-        kembali: balik.map((e) => ({
-          aksesoris: !!e.aksesoris,
-          idBarang: e.aksesoris ? null : e.idBarang,
-          sn: e.aksesoris ? "" : e.sn,
-          nama: e.nama,
-        })),
-      },
-    ];
-    const sisa = kurangTrx(trx);
-    if (!sisa.length && hitungPembayaran(trx).status === "Lunas")
-      trx.status = "Selesai";
-    if (!(await updateTransactions([trx])))
+    // Sisa lokal (pra-server) hanya untuk menentukan status penutup.
+    const balikSet = new Set(balik.map(kunciKurang));
+    const sisaLokal = kurang.filter((x) => !balikSet.has(kunciKurang(x)));
+    const statusLengkapi =
+      !sisaLokal.length && hitungPembayaran(trx).status === "Lunas"
+        ? "Selesai"
+        : "Belum Selesai";
+
+    const updated = await kembalikanTransaksi(trx.id, {
+      denda: 0,
+      status: statusLengkapi,
+      entries: balik.map((e) => ({
+        aksesoris: !!e.aksesoris,
+        idBarang: e.aksesoris ? null : e.idBarang,
+        sn: e.aksesoris ? "" : e.sn,
+        nama: e.nama || "",
+        status: "kembali",
+      })),
+    });
+    if (!updated)
       return notify("Gagal menyimpan. Silakan coba lagi.", "error");
-    if (!(await updateInventory(inv.filter((i) => invDiubah.has(i.id)))))
-      return notify(
-        "Tersimpan, tapi gagal memperbarui stok. Cek inventaris!",
-        "error",
-      );
+    const sisa = kurangTrx(updated);
     await tambahLogs([
       buatLog(
         "Lengkapi Barang",

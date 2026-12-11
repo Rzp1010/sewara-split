@@ -123,6 +123,11 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data || {}),
       }),
+    kembali: (id, data) =>
+      apiRequest(`/api/transactions/${id}/kembali`, {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
+      }),
     items: {
       get: (transactionId) =>
         apiRequest(`/api/transaction-items${qs({ transaction_id: transactionId })}`),
