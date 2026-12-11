@@ -502,7 +502,7 @@ function SidebarContent({ children }) {
   }
 
   async function handleLogout() {
-    const ok = await confirm("Yakin ingin keluar?");
+    const ok = await confirm("Yakin ingin keluar?", { icon: "keluar" });
     if (ok) {
       try {
         await api.auth.logout();

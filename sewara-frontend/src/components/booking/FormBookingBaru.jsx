@@ -876,6 +876,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
                 bg: "bg-[var(--ui-blue)] text-white",
               },
             ],
+            { icon: "gabung" },
           );
           if (pilihan === null) return;
           if (pilihan === "gabung") mergeTarget = kandidat;

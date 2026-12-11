@@ -678,12 +678,14 @@ export default function PengaturanPage() {
   async function kosongkanSemua() {
     const ok1 = await confirmChoice(
       "⚠️ KOSONGKAN SEMUA DATA? Semua inventaris (item & S/N), semua transaksi/booking/riwayat, dan semua log S/N akan dihapus PERMANEN. Nomor invoice ikut di-reset. Data yang dihapus TIDAK BISA DIKEMBALIKAN. Lanjut?",
-      [{ label: "Ya, Lanjut", value: "ya", bg: "block" }],
+      [{ label: "Ya, Lanjut", value: "ya", variant: "danger" }],
+      { icon: "hapus" },
     );
     if (ok1 !== "ya") return;
     const ok2 = await confirmChoice(
       "⚠️ KONFIRMASI TERAKHIR. Yakin hapus SEMUA data? Tindakan ini permanen dan tidak bisa diulang. Tidak ada backup otomatis.",
-      [{ label: "Ya, Saya Yakin — Hapus Semua", value: "ya", bg: "block" }],
+      [{ label: "Ya, Saya Yakin — Hapus Semua", value: "ya", variant: "danger" }],
+      { icon: "hapus" },
     );
     if (ok2 !== "ya") return;
     const total = await hapusSemuaData();

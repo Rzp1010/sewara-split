@@ -550,8 +550,13 @@ export default function StatusPage() {
           `Jadwal kembali baru (${formatTanggal(kembaliBaru)}) bentrok dengan ${bentrok.map((j) => `${j.no_invoice} (${formatTanggal(j.ambil)})`).join(", ")}.\n\nGeser jadwal tetap dilakukan?`,
           [
             { label: "Tetap geser (bentrok)", value: "geser" },
-            { label: "Batalkan geser (pakai jadwal awal)", value: "batal" },
+            {
+              label: "Batalkan geser (pakai jadwal awal)",
+              value: "batal",
+              variant: "secondary",
+            },
           ],
+          { icon: "peringatan" },
         );
         if (!pilih) return;
         if (pilih === "batal") kembaliBaru = null;
@@ -717,8 +722,9 @@ export default function StatusPage() {
               label: `Kenakan Denda ${formatRupiah(denda)}`,
               value: "denda",
             },
-            { label: "Tanpa Denda", value: "tanpa" },
+            { label: "Tanpa Denda", value: "tanpa", variant: "secondary" },
           ],
+          { icon: "peringatan" },
         );
         if (pilih === null) return;
         if (pilih === "tanpa") {
@@ -730,11 +736,12 @@ export default function StatusPage() {
 
     // Gerbang pengembalian: normal (semua kembali) atau ada barang kurang.
     const pintu = await confirmChoice(
-      `Terima kembali dari ${trx.penyewa}?\nSemua barang sudah kembali?`,
+      `Terima kembali dari ${trx.penyewa}?`,
       [
-        { label: "Ya, semua", value: "semua" },
-        { label: "Ada yang kurang", value: "kurang" },
+        { label: "Kurang", value: "kurang", variant: "secondary" },
+        { label: "Semua", value: "semua" },
       ],
+      { icon: "terima" },
     );
     if (!pintu) return;
     const modeKurang = pintu === "kurang";
