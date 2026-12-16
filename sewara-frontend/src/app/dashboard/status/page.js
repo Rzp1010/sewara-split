@@ -1477,6 +1477,15 @@ export default function StatusPage() {
           userRole={userRole}
           onEditBayar={bukaEditBayar}
           onHapusBayar={hapusBayar}
+          onAmbil={onAmbil}
+          onKembali={onKembali}
+          onBayar={bukaBayar}
+          onPerpanjang={onPerpanjang}
+          onEdit={bukaEdit}
+          onInvoice={bukaInvoice}
+          onPaksaSelesai={onPaksaSelesai}
+          onLengkapi={prosesLengkapi}
+          paksaSiap={siapPaksaSelesai(detailTrx)}
         />
       )}
 

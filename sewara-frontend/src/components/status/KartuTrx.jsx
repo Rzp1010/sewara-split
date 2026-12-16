@@ -27,6 +27,7 @@ const KartuTrx = memo(function KartuTrx({
   const kurang = kurangTrx(t);
   const aktif = t.status === "Booking" || t.status === "Disewa";
   const tutupMenu = (e, aksi) => {
+    e.stopPropagation();
     e.currentTarget.closest("details")?.removeAttribute("open");
     aksi();
   };
@@ -40,7 +41,8 @@ const KartuTrx = memo(function KartuTrx({
       draggable={t.status !== "Selesai" && t.status !== "Belum Selesai"}
       onDragStart={(e) => onDragStart(e, t.id)}
       onDragEnd={(e) => onDragEnd(e, t.id)}
-      className="ui-status-card relative mb-2 flex flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
+      onClick={() => onDetail(t)}
+      className="ui-status-card relative mb-2 flex cursor-pointer flex-col gap-1 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] p-2.5 shadow-sm"
       style={{ "--aksen": aksen }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -87,11 +89,11 @@ const KartuTrx = memo(function KartuTrx({
           )}
         </button>
         <div className="flex items-center gap-1.5">
-          {t.status === "Booking" && <button type="button" onClick={() => onAmbil(t.id)} className="ui-status-card__action">Serahkan</button>}
-          {t.status === "Disewa" && <button type="button" onClick={() => onKembali(t.id)} className="ui-status-card__action">Terima</button>}
+          {t.status === "Booking" && <button type="button" onClick={(e) => { e.stopPropagation(); onAmbil(t.id); }} className="ui-status-card__action">Serahkan</button>}
+          {t.status === "Disewa" && <button type="button" onClick={(e) => { e.stopPropagation(); onKembali(t.id); }} className="ui-status-card__action">Terima</button>}
         <details className="relative" data-menu>
-          <summary className="ui-status-card__menu-btn" aria-label="Buka menu transaksi">⋯</summary>
-          <div className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
+          <summary className="ui-status-card__menu-btn" aria-label="Buka menu transaksi" onClick={(e) => e.stopPropagation()}>⋯</summary>
+          <div onClick={(e) => e.stopPropagation()} className="absolute right-0 top-8 z-30 min-w-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1 shadow-xl">
             <button type="button" onClick={(e) => tutupMenu(e, () => onDetail(t))} className="ui-status-menu__item">Detail</button>
             <button type="button" onClick={(e) => tutupMenu(e, () => onBayar(t))} className="ui-status-menu__item">Bayar</button>
             {paksaSiap && <button type="button" onClick={(e) => tutupMenu(e, () => onPaksaSelesai(t))} className="ui-status-menu__item">Paksa selesai</button>}
