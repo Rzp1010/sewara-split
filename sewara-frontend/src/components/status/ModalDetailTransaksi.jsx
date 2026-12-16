@@ -1,10 +1,116 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatRupiah, formatTanggal, hitungPembayaran, formatJaminan } from "@/lib/utils";
+import { formatRupiah, formatTanggal, hitungPembayaran, formatJaminan, kondisiUnit } from "@/lib/utils";
+import { getInventory } from "@/lib/db";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
-import { statusBadge } from "@/app/dashboard/status/utils";
-import { BTN_PORTAL, BTN_GHOST, LABEL_AKSI } from "@/app/dashboard/status/constants";
+import { statusBadge, aksesorisTrx, kurangTrx } from "@/app/dashboard/status/utils";
+import { BTN_GHOST, LABEL_AKSI } from "@/app/dashboard/status/constants";
+
+// Tipe item = ref.jenis (snapshot booking). Aksesoris tak ber-ref, ditandai terpisah.
+const TIPE_ITEM = { satuan: "Barang", bundling: "Paket", custom: "Custom" };
+const STATUS_KURANG = { belum: "Belum kembali", hilang: "Hilang" };
+const KONDISI_CHIP = {
+  bermasalah: { label: "Bermasalah", cls: "bg-amber-100 text-amber-800" },
+  maintenance: { label: "Maintenance", cls: "bg-orange-100 text-orange-800" },
+};
+
+const G2 = "grid grid-cols-2 gap-x-5 gap-y-3";
+
+function Field({ label, value, full }) {
+  return (
+    <div className={full ? "col-span-2" : undefined}>
+      <span className="block text-[11px] text-[var(--text-secondary)]">{label}</span>
+      <span className="block break-words text-[13px] font-medium text-[var(--text-primary)]">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function Baris({ label, value, strong, danger }) {
+  return (
+    <div
+      className={`flex justify-between py-1 text-[12.5px] ${
+        strong
+          ? "mt-1 border-t border-solid border-[var(--border-color)] pt-2 text-[14px] font-bold text-[var(--text-primary)]"
+          : "text-[var(--text-secondary)]"
+      }`}
+    >
+      <span>{label}</span>
+      <span className={danger ? "text-[var(--brand-danger)]" : "font-semibold text-[var(--text-primary)]"}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function KondisiChip({ kondisi }) {
+  const c = KONDISI_CHIP[kondisi];
+  if (!c) return null;
+  return (
+    <span className={`ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${c.cls}`}>
+      {c.label}
+    </span>
+  );
+}
+
+// Daftar S/N satu item + kondisi live per unit (baik = tanpa chip).
+function DaftarSN({ item, cariInv }) {
+  const jenis = item.ref?.jenis;
+  if (jenis === "satuan") {
+    const sns = String(item.sn || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!sns.length) return <span className="text-[var(--text-secondary)]">Belum dipilih</span>;
+    return (
+      <div className="flex flex-col gap-0.5">
+        {sns.map((sn) => (
+          <span key={sn} className="font-mono text-[12px] text-[var(--text-primary)]">
+            {sn}
+            <KondisiChip kondisi={kondisiUnit(cariInv(item.idBarang), sn)} />
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (jenis === "bundling") {
+    const komp = item.assignedSNs || [];
+    if (!komp.length) return <span className="text-[var(--text-secondary)]">Belum dipilih</span>;
+    return (
+      <div className="flex flex-col gap-1">
+        {komp.map((a, ai) => (
+          <div key={ai} className="text-[12px] text-[var(--text-primary)]">
+            <span className="font-semibold">{a.nama}</span>{" "}
+            {(a.sns || []).map((sn) => (
+              <span key={sn} className="mr-1 font-mono">
+                {sn}
+                <KondisiChip kondisi={kondisiUnit(cariInv(a.idKomp), sn)} />
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return <span className="text-[var(--text-secondary)]">-</span>;
+}
+
+function BarisJadwal({ label, rencana, aktual, telat }) {
+  const lewat =
+    telat && aktual && rencana && new Date(aktual).getTime() > new Date(rencana).getTime();
+  return (
+    <div className="grid grid-cols-[68px_1fr_1fr] gap-x-3 border-t border-solid border-[var(--border-color)] px-4 py-2 text-[12.5px]">
+      <span className="text-[var(--text-secondary)]">{label}</span>
+      <span className="text-[var(--text-primary)]">{formatTanggal(rencana)}</span>
+      <span className={lewat ? "font-semibold text-[var(--brand-danger)]" : "text-[var(--text-primary)]"}>
+        {formatTanggal(aktual)}
+      </span>
+    </div>
+  );
+}
 
 export default function ModalDetailTransaksi({
   trx,
@@ -13,303 +119,320 @@ export default function ModalDetailTransaksi({
   onEditBayar,
   onHapusBayar,
 }) {
-  if (typeof document === "undefined") return null;
-  const t = trx;
-  return createPortal(
-    <div
-                onClick={() => onClose()}
-                className={`${BTN_PORTAL} ui-modal-overlay`}
-              >
-                <div
-                  className="flex min-h-full items-center justify-center p-4"
-                >
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="relative flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border-2 border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
-                  >
-                    <div className="mb-4 flex items-center justify-between px-6 pt-6">
-                      <h3 className="text-lg font-semibold">
-                        Detail Transaksi
-                      </h3>
-                      <button
-                        onClick={() => onClose()}
-                        aria-label="Tutup"
-                        className={`${BTN_GHOST} text-xl`}
-                      >
-                        &times;
-                      </button>
-                    </div>
-                    <div className="flex-1 overflow-y-auto px-6">
-                      <div className="flex items-center gap-4 mb-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <span className="font-semibold">{t.no_invoice}</span>
-                        <span
-                          className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ${statusBadge(t.status)}`}
-                        >
-                          {t.status}
-                        </span>
-                      </div>
-                      <div
-                        className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2"
-                      >
-                        <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
-                          <p className="font-semibold mb-2">
-                            Identitas Penyewa
-                          </p>
-                          <p
-                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                          >
-                            Nama: <strong>{t.penyewa}</strong>
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            HP: {t.hp_penyewa || "-"}
-                          </p>
-                          <p
-                            className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                          >
-                            Alamat: {t.alamat_penyewa || "-"}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Jaminan: {formatJaminan(t.jaminan_sewa)}
-                          </p>
-                        </div>
-                        <div className="bg-[var(--bg-subtle)] rounded-lg p-3">
-                          <p className="font-semibold mb-2">Jadwal</p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Ambil (rencana):{" "}
-                            {formatTanggal(t.waktu_ambil_rencana)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Kembali (rencana):{" "}
-                            {formatTanggal(t.waktu_kembali_rencana)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Ambil (aktual):{" "}
-                            {formatTanggal(t.waktu_ambil_aktual)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Kembali (aktual):{" "}
-                            {formatTanggal(t.waktu_kembali_aktual)}
-                          </p>
-                          <p className="text-[13px] text-[var(--text-primary)] mb-0">
-                            Durasi: {t.durasi_teks || "-"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-3 rounded-xl border-2 border-solid border-[var(--border-color)] overflow-x-auto">
-                        <p className="font-semibold mb-2 px-3 pt-3">Barang</p>
-                        <table className="w-full min-w-[720px] border-collapse text-sm">
-                          <thead className="bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                            <tr>
-                              <th className="px-4 py-3 text-left">
-                                Nama Barang
-                              </th>
-                              <th className="px-4 py-3 text-center">Qty</th>
-                              <th className="px-4 py-3 text-left">
-                                S/N / Komponen
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {(t.items || []).map((i, idx) => (
-                              <tr
-                                key={idx}
-                                className="bg-[var(--bg-surface)] even:bg-[var(--bg-subtle)]"
-                              >
-                                <td className="px-4 py-3 align-middle font-semibold">
-                                  {i.ref?.nama ?? "(barang tidak ditemukan)"}
-                                </td>
-                                <td className="px-4 py-3 align-middle text-center text-[var(--text-primary)]">
-                                  {i.qty}x
-                                </td>
-                                <td className="px-4 py-3 align-middle text-[var(--text-primary)]">
-                                  {i.ref?.jenis === "satuan" ? (
-                                    <span
-                                      className="text-xs font-mono"
-                                    >
-                                      {i.sn}
-                                    </span>
-                                  ) : (
-                                    <div className="flex flex-col gap-1">
-                                      {(i.assignedSNs || []).map((a, ai) => (
-                                        <div key={ai}>
-                                          <span className="font-semibold">
-                                            {a.nama}:
-                                          </span>{" "}
-                                          <span className="text-xs font-mono">
-                                            {a.sns.join(", ")}
-                                          </span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 mt-3 gap-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <p
-                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                        >
-                          Biaya Dasar:{" "}
-                          <strong>{formatRupiah(t.biaya || 0)}</strong>
-                        </p>
-                        <p
-                          className="text-[13px] text-[var(--text-primary)] mb-0 break-words"
-                        >
-                          Denda: <strong>{formatRupiah(t.denda || 0)}</strong>
-                        </p>
-                        <p
-                          className="text-[13px] font-bold mb-0 break-words"
-                        >
-                          Total: {formatRupiah(t.total_akhir || 0)}
-                        </p>
-                      </div>
-                      {(() => {
-                        const pay = hitungPembayaran(t);
-                        const cls =
-                          pay.status === "Lunas"
-                            ? "bg-[var(--brand-success)] text-white"
-                            : pay.status === "DP"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-[var(--brand-danger)] text-white";
-                        return (
-                          <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                            <div className="flex items-center justify-between mb-2">
-                              <p className="font-semibold mb-0">Pembayaran</p>
-                              <span
-                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}
-                              >
-                                {pay.label}
-                              </span>
-                            </div>
-                            <div
-                              className="flex-wrap gap-2 text-[13px] mb-2 min-w-0"
-                            >
-                              <p
-                                className="text-[var(--text-primary)] mb-0 break-words"
-                              >
-                                Dibayar:{" "}
-                                <strong className="text-[var(--brand-success)]">
-                                  {formatRupiah(pay.dibayar)}
-                                </strong>
-                              </p>
-                              <p
-                                className="text-[var(--text-primary)] mb-0 break-words"
-                              >
-                                Sisa:{" "}
-                                <strong className="text-red-600">
-                                  {formatRupiah(pay.sisa)}
-                                </strong>
-                              </p>
-                              {pay.kembalian > 0 && (
-                                <p
-                                  className="text-[var(--text-secondary)] mb-0 break-words"
-                                >
-                                  Kembalian:{" "}
-                                  <strong className="text-[var(--brand-success)]">
-                                    {formatRupiah(pay.kembalian)}
-                                  </strong>
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              {(t.pembayaran?.riwayatBayar || []).length ===
-                                0 && (
-                                <p
-                                  className="text-xs text-[var(--text-secondary)] mb-0 italic"
-                                >
-                                  Belum ada pembayaran dicatat.
-                                </p>
-                              )}
-                              {(t.pembayaran?.riwayatBayar || []).map(
-                                (b, bi) => (
-                                  <div
-                                    key={bi}
-                                    className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-                                  >
-                                    <span className="break-words">
-                                      <strong>{formatRupiah(b.jumlah)}</strong>{" "}
-                                      • {b.metode}
-                                    </span>
-                                    <span
-                                      className="text-[var(--text-secondary)] break-words"
-                                    >
-                                      {formatTanggal(b.tgl)}
-                                      {b.catatan ? ` — ${b.catatan}` : ""}
-                                    </span>
-                                    {(userRole === ROLE_OWNER ||
-                                      userRole === ROLE_SUPERADMIN) && (
-                                      <span className="flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => onEditBayar(bi)}
-                                          aria-label={`Edit pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="ui-status-link"
-                                        >
-                                          Edit
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => onHapusBayar(bi)}
-                                          aria-label={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
-                                          className="ui-status-link ui-status-link--danger"
-                                        >
-                                          Hapus
-                                        </button>
-                                      </span>
-                                    )}
-                                  </div>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div className="mt-3 bg-[var(--bg-subtle)] rounded-lg p-3">
-                        <p className="font-semibold mb-2">Riwayat Pelayan</p>
-                        {(t.riwayatDilayani || []).length === 0 && (
-                          <p
-                            className="text-xs text-[var(--text-secondary)] mb-0 italic"
-                          >
-                            Belum ada riwayat.
-                          </p>
-                        )}
-                        <div className="flex flex-col gap-1">
-                          {(t.riwayatDilayani || []).map((r, ri) => (
-                            <div
-                              key={ri}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-                            >
-                              <span className="break-words">
-                                <strong>{LABEL_AKSI[r.aksi] || r.aksi}</strong>{" "}
-                                • {r.nama}
-                              </span>
-                              <span
-                                className="text-[var(--text-secondary)] break-words"
-                              >
-                                {formatTanggal(r.tgl)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex justify-stretch gap-2 border-t border-[var(--border-color)] px-6 pb-6 pt-4">
-                      <button
-                        onClick={() => {
-                          onClose();
-                        }}
-                        className={`${BTN_GHOST} w-full`}
-                      >
-                        Tutup
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>,
+  const [tab, setTab] = useState("bayar");
+  const [inv, setInv] = useState(null);
 
+  useEffect(() => {
+    let hidup = true;
+    getInventory()
+      .then((rows) => hidup && setInv(rows))
+      .catch(() => {});
+    return () => {
+      hidup = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const saatTombol = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", saatTombol);
+    return () => document.removeEventListener("keydown", saatTombol);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  const t = trx;
+  const cariInv = (id) => (inv || []).find((i) => i.id == id) || null;
+  const items = t.items || [];
+  const aksesoris = aksesorisTrx(t);
+  const kurang = kurangTrx(t);
+  const jumlahItem = items.length + (aksesoris.length ? 1 : 0);
+  const diskon = t.diskon?.totalDiskon || 0;
+  const biayaDasar = (t.biaya || 0) + diskon;
+  const pay = hitungPembayaran(t);
+  const owner = userRole === ROLE_OWNER || userRole === ROLE_SUPERADMIN;
+  const riwayatBayar = t.pembayaran?.riwayatBayar || [];
+  const logAktivitas = t.riwayatDilayani || [];
+
+  const tabBtn = (kunci, label) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === kunci}
+      onClick={() => setTab(kunci)}
+      className={`-mb-px border-b-2 px-0.5 py-2.5 text-[12.5px] font-semibold transition-colors ${
+        tab === kunci
+          ? "border-[var(--brand-link)] text-[var(--brand-link)]"
+          : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
+  return createPortal(
+    <>
+      <div
+        onClick={() => onClose()}
+        className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm"
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detail transaksi"
+        className="ui-v2 fixed inset-y-0 right-0 z-[9999] flex h-full w-full max-w-[640px] flex-col overflow-hidden border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl sm:inset-y-3 sm:right-3 sm:h-[calc(100%-1.5rem)] sm:rounded-2xl"
+      >
+        {/* Header statis: identitas + status + tutup */}
+        <div className="flex items-start justify-between gap-3 border-b border-solid border-[var(--border-color)] px-5 py-3">
+          <div className="min-w-0">
+            <p className="mb-0 truncate text-sm font-bold text-[var(--text-primary)]">
+              {t.penyewa}
+            </p>
+            <p className="mb-0 mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+              {t.no_invoice}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {kurang.length > 0 && (
+              <span className="inline-flex items-center rounded-md bg-[var(--brand-danger)] px-2 py-1 text-[11px] font-semibold text-white">
+                Kurang {kurang.length}
+              </span>
+            )}
+            <span
+              className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ${statusBadge(t.status)}`}
+            >
+              {t.status}
+            </span>
+            <button
+              type="button"
+              onClick={() => onClose()}
+              aria-label="Tutup"
+              className="h-7 w-7 shrink-0 rounded-md border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+
+        {/* Body bisa digulir */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <div className={G2}>
+            <Field label="HP" value={t.hp_penyewa || "-"} />
+            <Field label="Jaminan" value={formatJaminan(t.jaminan_sewa)} />
+            <Field label="Alamat" value={t.alamat_penyewa || "-"} full />
+          </div>
+
+          {/* Jadwal rencana vs aktual */}
+          <div className="mt-4 overflow-hidden rounded-xl border border-solid border-[var(--border-color)]">
+            <div className="grid grid-cols-[68px_1fr_1fr] gap-x-3 bg-[var(--bg-subtle)] px-4 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+              <span />
+              <span>Rencana</span>
+              <span>Aktual</span>
+            </div>
+            <BarisJadwal label="Ambil" rencana={t.waktu_ambil_rencana} aktual={t.waktu_ambil_aktual} />
+            <BarisJadwal
+              label="Kembali"
+              rencana={t.waktu_kembali_rencana}
+              aktual={t.waktu_kembali_aktual}
+              telat
+            />
+            <div className="grid grid-cols-[68px_1fr] gap-x-3 border-t border-solid border-[var(--border-color)] px-4 py-2 text-[12.5px]">
+              <span className="text-[var(--text-secondary)]">Durasi</span>
+              <span className="text-[var(--text-primary)]">{t.durasi_teks || "-"}</span>
+            </div>
+          </div>
+
+          {/* Barang */}
+          <div className="mt-5 flex items-center justify-between px-1">
+            <span className="text-[12px] font-semibold text-[var(--text-secondary)]">Barang</span>
+            <span className="text-[12px] text-[var(--text-secondary)]">{jumlahItem} item</span>
+          </div>
+          <div className="mt-2 overflow-hidden rounded-xl border border-solid border-[var(--border-color)]">
+            <div className="grid grid-cols-[1.6fr_64px_1.6fr_36px] gap-x-3 bg-[var(--bg-subtle)] px-4 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+              <span>Nama barang</span>
+              <span>Tipe</span>
+              <span>S/N</span>
+              <span className="text-right">Qty</span>
+            </div>
+            {items.map((i, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-[1.6fr_64px_1.6fr_36px] items-start gap-x-3 border-t border-solid border-[var(--border-color)] px-4 py-3 text-[13px]"
+              >
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {i.ref?.nama ?? i.nama ?? "(barang tidak ditemukan)"}
+                </span>
+                <span className="text-[var(--text-secondary)]">
+                  {TIPE_ITEM[i.ref?.jenis] || i.ref?.jenis || "-"}
+                </span>
+                <DaftarSN item={i} cariInv={cariInv} />
+                <span className="text-right text-[var(--text-secondary)]">{i.qty}x</span>
+              </div>
+            ))}
+            {aksesoris.length > 0 && (
+              <div className="grid grid-cols-[1.6fr_64px_1.6fr_36px] items-start gap-x-3 border-t border-solid border-[var(--border-color)] px-4 py-3 text-[13px]">
+                <span className="font-semibold text-[var(--text-primary)]">Aksesoris</span>
+                <span className="text-[var(--text-secondary)]">Aksesoris</span>
+                <span className="break-words text-[var(--text-primary)]">{aksesoris.join(", ")}</span>
+                <span className="text-right text-[var(--text-secondary)]">-</span>
+              </div>
+            )}
+          </div>
+
+          {/* Barang kurang */}
+          {kurang.length > 0 && (
+            <div className="mt-4 rounded-xl border border-solid border-[var(--brand-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.08))] px-4 py-3">
+              <p className="mb-2 text-[12px] font-semibold text-[var(--brand-danger)]">
+                Barang kurang ({kurang.length})
+              </p>
+              <div className="flex flex-col gap-1">
+                {kurang.map((x, i) => (
+                  <div key={i} className="flex justify-between gap-3 text-[12.5px] text-[var(--text-primary)]">
+                    <span className="break-words">
+                      {x.nama}
+                      {x.sn ? ` (${x.sn})` : ""}
+                    </span>
+                    <span className="shrink-0 text-[var(--text-secondary)]">
+                      {STATUS_KURANG[x.status] || x.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Biaya: biaya sudah net diskon, jadi dasar = biaya + diskon */}
+          <div className="mt-4 rounded-xl bg-[var(--bg-subtle)] px-4 py-3">
+            <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Biaya</p>
+            <Baris label="Biaya dasar" value={formatRupiah(biayaDasar)} />
+            {diskon > 0 && <Baris label="Diskon" value={`− ${formatRupiah(diskon)}`} />}
+            <Baris label="Denda keterlambatan" value={formatRupiah(t.denda || 0)} />
+            <Baris label="Total" value={formatRupiah(t.total_akhir || 0)} strong />
+          </div>
+
+          {/* Tab: Pembayaran (ringkasan + riwayat) & Log Aktivitas */}
+          <div role="tablist" className="mt-5 flex gap-5 border-b border-solid border-[var(--border-color)]">
+            {tabBtn("bayar", "Pembayaran")}
+            {tabBtn("log", "Log Aktivitas")}
+          </div>
+
+          {tab === "bayar" ? (
+            <div role="tabpanel" className="pb-2">
+              <div className="flex justify-between py-2.5 text-[13px]">
+                <span className="text-[var(--text-secondary)]">Sudah dibayar</span>
+                <span className="font-semibold text-[var(--brand-success)]">
+                  {formatRupiah(pay.dibayar)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-solid border-[var(--border-color)] py-2.5 text-[13px]">
+                <span className="text-[var(--text-secondary)]">Sisa</span>
+                <span className="font-semibold text-[var(--brand-danger)]">
+                  {formatRupiah(pay.sisa)}
+                </span>
+              </div>
+              {pay.kembalian > 0 && (
+                <div className="flex justify-between border-t border-solid border-[var(--border-color)] py-2.5 text-[13px]">
+                  <span className="text-[var(--text-secondary)]">Kembalian</span>
+                  <span className="font-semibold text-[var(--brand-success)]">
+                    {formatRupiah(pay.kembalian)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-solid border-[var(--border-color)] py-2.5 text-[13px]">
+                <span className="text-[var(--text-secondary)]">Status</span>
+                <span
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                    pay.status === "Lunas"
+                      ? "bg-[var(--brand-success)] text-white"
+                      : pay.status === "DP"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-[var(--brand-danger)] text-white"
+                  }`}
+                >
+                  {pay.label}
+                </span>
+              </div>
+
+              {riwayatBayar.length === 0 ? (
+                <p className="py-3 text-xs italic text-[var(--text-secondary)]">
+                  Belum ada pembayaran dicatat.
+                </p>
+              ) : (
+                riwayatBayar.map((b, bi) => (
+                  <div
+                    key={bi}
+                    className="flex items-start justify-between gap-3 border-t border-solid border-[var(--border-color)] py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="mb-0 text-[13px] font-medium text-[var(--text-primary)]">
+                        {formatRupiah(b.jumlah)} • {b.metode}
+                      </p>
+                      <p className="mb-0 break-words text-[11.5px] text-[var(--text-secondary)]">
+                        {formatTanggal(b.tgl)}
+                        {b.catatan ? ` — ${b.catatan}` : ""}
+                      </p>
+                    </div>
+                    {owner && (
+                      <div className="flex shrink-0 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onEditBayar(bi)}
+                          aria-label={`Edit pembayaran ${formatRupiah(b.jumlah)}`}
+                          className="ui-status-link"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onHapusBayar(bi)}
+                          aria-label={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
+                          className="ui-status-link ui-status-link--danger"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div role="tabpanel" className="pb-2">
+              {logAktivitas.length === 0 ? (
+                <p className="py-3 text-xs italic text-[var(--text-secondary)]">
+                  Belum ada aktivitas.
+                </p>
+              ) : (
+                logAktivitas.map((r, ri) => (
+                  <div
+                    key={ri}
+                    className="flex justify-between gap-3 border-t border-solid border-[var(--border-color)] py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="mb-0 text-[13px] font-medium text-[var(--text-primary)]">
+                        {LABEL_AKSI[r.aksi] || r.aksi}
+                      </p>
+                      <p className="mb-0 text-[11.5px] text-[var(--text-secondary)]">{r.nama}</p>
+                    </div>
+                    <span className="shrink-0 text-[11.5px] text-[var(--text-secondary)]">
+                      {formatTanggal(r.tgl)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer statis */}
+        <div className="flex justify-end border-t border-solid border-[var(--border-color)] px-5 py-3">
+          <button type="button" onClick={() => onClose()} className={BTN_GHOST}>
+            Tutup
+          </button>
+        </div>
+      </aside>
+    </>,
     document.body,
   );
 }
