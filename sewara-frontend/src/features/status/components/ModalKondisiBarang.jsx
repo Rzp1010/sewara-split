@@ -2,8 +2,8 @@
 
 import { createPortal } from "react-dom";
 import { opsiKondisi } from "@/lib/utils";
-import { inisialSN, ringkasKondisi } from "@/app/dashboard/status/utils";
-import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY, labelKondisi } from "@/app/dashboard/status/constants";
+import { inisialSN, ringkasKondisi } from "@/features/status/lib/tampilan";
+import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY, labelKondisi } from "@/features/status/lib/constants";
 
 // Opsi status tiap baris saat mode "kurang": hanya yang "kembali" yang stoknya
 // dibebaskan; "belum"/"hilang" ditahan.

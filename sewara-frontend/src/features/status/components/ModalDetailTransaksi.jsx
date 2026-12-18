@@ -5,8 +5,9 @@ import { createPortal } from "react-dom";
 import { formatRupiah, formatTanggal, hitungPembayaran, formatJaminan, kondisiUnit } from "@/lib/utils";
 import { getInventory } from "@/lib/db";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
-import { statusBadge, aksesorisTrx, kurangTrx } from "@/app/dashboard/status/utils";
-import { BTN_PRIMARY, LABEL_AKSI } from "@/app/dashboard/status/constants";
+import { statusBadge } from "@/features/status/lib/tampilan";
+import { aksesorisTrx, kurangTrx } from "@/features/status/lib/transaksi";
+import { BTN_PRIMARY, LABEL_AKSI } from "@/features/status/lib/constants";
 
 const BTN_SECONDARY = "ui-button ui-button--secondary";
 // Durasi animasi drawer; harus sinkron dengan kelas duration-200 di bawah.

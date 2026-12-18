@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { urlBuktiBayar } from "@/lib/db";
 import { formatAngkaInput, formatTanggal } from "@/lib/utils";
 import BuktiDropzone from "@/components/BuktiDropzone";
-import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/app/dashboard/status/constants";
+import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/features/status/lib/constants";
 
 export default function ModalEditBayar({ trx, entri, onClose, onSimpan }) {
   const [jumlah, setJumlah] = useState(String(entri.jumlah || ""));

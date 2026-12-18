@@ -27,7 +27,8 @@ const GLOBALS = new Set([
 // (kelas bug hasil rename saat ekstraksi komponen: setChatIsi hilang, dst.).
 const DEFAULT_GLOBS = [
   "src/app/dashboard/status/**/*.js",
-  "src/components/status/*.jsx",
+  "src/features/status/**/*.js",
+  "src/features/status/**/*.jsx",
 ];
 const argv = process.argv.slice(2);
 const files = (argv.length ? argv : DEFAULT_GLOBS).flatMap((p) =>

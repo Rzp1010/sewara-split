@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getChatMessages, kirimChat, tandaiChatDibaca } from "@/lib/db";
-import { formatJam } from "@/app/dashboard/status/utils";
-import { BTN_PRIMARY } from "@/app/dashboard/status/constants";
+import { formatJam } from "@/features/status/lib/tampilan";
+import { BTN_PRIMARY } from "@/features/status/lib/constants";
 
 // Panel chat internal per invoice. State + polling milik komponen ini;
 // induk hanya tahu transaksi yang dibuka dan badge belum dibaca.

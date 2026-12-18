@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { formatRupiah, hitungPembayaran, formatAngkaInput } from "@/lib/utils";
 import BuktiDropzone from "@/components/BuktiDropzone";
-import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/app/dashboard/status/constants";
+import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/features/status/lib/constants";
 
 export default function ModalBayarTransaksi({
   trx,

@@ -2,7 +2,8 @@
 
 import { memo } from "react";
 import { hitungPembayaran } from "@/lib/utils";
-import { formatJam, kurangTrx } from "@/app/dashboard/status/utils";
+import { formatJam } from "@/features/status/lib/tampilan";
+import { kurangTrx } from "@/features/status/lib/transaksi";
 
 const KartuTrx = memo(function KartuTrx({
   t,

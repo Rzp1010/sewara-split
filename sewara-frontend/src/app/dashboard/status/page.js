@@ -36,36 +36,37 @@ const InvoiceView = dynamic(() => import("@/components/InvoiceView"), {
   ssr: false,
 });
 const ModalDetailTransaksi = dynamic(
-  () => import("@/components/status/ModalDetailTransaksi"),
+  () => import("@/features/status/components/ModalDetailTransaksi"),
   { ssr: false },
 );
 const ModalBayarTransaksi = dynamic(
-  () => import("@/components/status/ModalBayarTransaksi"),
+  () => import("@/features/status/components/ModalBayarTransaksi"),
   { ssr: false },
 );
 const ModalKondisiBarang = dynamic(
-  () => import("@/components/status/ModalKondisiBarang"),
+  () => import("@/features/status/components/ModalKondisiBarang"),
   { ssr: false },
 );
 const ModalLengkapiKurang = dynamic(
-  () => import("@/components/status/ModalLengkapiKurang"),
+  () => import("@/features/status/components/ModalLengkapiKurang"),
   { ssr: false },
 );
 const ModalEditBayar = dynamic(
-  () => import("@/components/status/ModalEditBayar"),
+  () => import("@/features/status/components/ModalEditBayar"),
   { ssr: false },
 );
 const ChatPanelTransaksi = dynamic(
-  () => import("@/components/status/ChatPanelTransaksi"),
+  () => import("@/features/status/components/ChatPanelTransaksi"),
   { ssr: false },
 );
 
-import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "./constants";
-import { fmtYMD, buatLog, formatJam, statusBadge, kurangTrx, aksesorisTrx, kunciKurang } from "./utils";
-import { useStatusData } from "./hooks/useStatusData";
-import { useChatBadge } from "./hooks/useChatBadge";
-import { useBoardScroll } from "./hooks/useBoardScroll";
-import KartuTrx from "@/components/status/KartuTrx";
+import { STATUS_CONFIG, BTN_PRIMARY, BTN_GHOST, BTN_PORTAL, LABEL_AKSI } from "@/features/status/lib/constants";
+import { fmtYMD, formatJam, statusBadge } from "@/features/status/lib/tampilan";
+import { buatLog, kurangTrx, aksesorisTrx, kunciKurang } from "@/features/status/lib/transaksi";
+import { useStatusData } from "@/features/status/hooks/useStatusData";
+import { useChatBadge } from "@/features/status/hooks/useChatBadge";
+import { useBoardScroll } from "@/features/status/hooks/useBoardScroll";
+import KartuTrx from "@/features/status/components/KartuTrx";
 
 export default function StatusPage() {
   const { notify, confirm: konfirm, confirmChoice } = useNotify();

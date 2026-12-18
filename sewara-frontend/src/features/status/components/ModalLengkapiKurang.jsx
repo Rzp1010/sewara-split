@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/app/dashboard/status/constants";
+import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/features/status/lib/constants";
 
 // Modal lengkapi pengembalian: tandai barang "Kurang" yang kini sudah kembali.
 export default function ModalLengkapiKurang({ modal, setModal, onSubmit }) {

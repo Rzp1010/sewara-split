@@ -1,4 +1,4 @@
-// Self-check helper murni pengembalian sebagian (status/utils.js).
+// Self-check helper murni pengembalian sebagian (features/status/lib/transaksi.js).
 // Jalankan: node scripts/cek-status-kurang.mjs
 import { readFileSync } from "node:fs";
 import assert from "node:assert";
@@ -7,7 +7,7 @@ import assert from "node:assert";
 // ini (package.json tanpa "type":"module"), jadi jalankan teksnya apa adanya
 // dengan import/export dilucuti — logika asli tetap yang diuji, bukan salinan.
 const src = readFileSync(
-  new URL("../src/app/dashboard/status/utils.js", import.meta.url),
+  new URL("../src/features/status/lib/transaksi.js", import.meta.url),
   "utf8",
 )
   .replace(/^import .*$/gm, "")

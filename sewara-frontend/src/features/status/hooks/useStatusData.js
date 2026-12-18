@@ -6,7 +6,7 @@ import {
   getTransactionsSelesai,
   getTransactionsBelumSelesai,
 } from "@/lib/db";
-import { rentangTanggal } from "../utils";
+import { rentangTanggal } from "@/features/status/lib/transaksi";
 
 // Lengkapi transaksi dengan item (bulk) supaya kartu bisa render S/N & paket.
 async function lengkapiItems(list) {
