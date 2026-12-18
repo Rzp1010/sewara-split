@@ -914,3 +914,61 @@ textarea:disabled {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
+
+/* ============================================================
+   ANIMASI GLOBAL (modal, tombol, spinner, toast)
+   ============================================================ */
+@keyframes rpSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes rpFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rpModalPop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes rpToastIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Semua overlay modal (portal .ui-modal-overlay maupun Tailwind fixed inset-0) fade-in;
+   panel langsung di dalamnya pop. */
+.ui-modal-overlay,
+[class~="fixed"][class~="inset-0"]:not([class~="transition-opacity"]) {
+  animation: rpFadeIn 0.18s ease-out backwards;
+}
+.ui-modal-overlay > *,
+[class~="fixed"][class~="inset-0"] > [role="dialog"],
+[class~="fixed"][class~="inset-0"] > [class~="rounded-xl"],
+[class~="fixed"][class~="inset-0"] > [class~="rounded-2xl"],
+[class~="fixed"][class~="inset-0"] > [class~="rounded-lg"],
+.animate-scaleIn {
+  animation: rpModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
+/* Tekan tombol: scale kecil saat :active */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  .ui-v2 .ui-button {
+    transition: transform 0.12s ease, color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  button:not(:disabled):active,
+  .ui-v2 .ui-button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-modal-overlay,
+  [class~="fixed"][class~="inset-0"],
+  .ui-modal-overlay > *,
+  [class~="fixed"][class~="inset-0"] > [role="dialog"],
+  [class~="fixed"][class~="inset-0"] > [class~="rounded-xl"],
+  [class~="fixed"][class~="inset-0"] > [class~="rounded-2xl"],
+  [class~="fixed"][class~="inset-0"] > [class~="rounded-lg"],
+  .animate-scaleIn {
+    animation: none;
+  }
+}

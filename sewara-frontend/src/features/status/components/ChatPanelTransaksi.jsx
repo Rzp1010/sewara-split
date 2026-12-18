@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getChatMessages, kirimChat, tandaiChatDibaca } from "@/features/transactions/api";
 import { formatJam } from "@/features/status/lib/tampilan";
 import { BTN_PRIMARY } from "@/features/status/lib/constants";
+
+// Durasi animasi drawer; sinkron dengan duration-200 di bawah.
+const MS_ANIM = 240;
 
 // Panel chat internal per invoice. State + polling milik komponen ini;
 // induk hanya tahu transaksi yang dibuka dan badge belum dibaca.
@@ -16,6 +19,26 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
   const [error, setError] = useState("");
   const boxRef = useRef(null);
   const inputRef = useRef(null);
+  const [tampil, setTampil] = useState(false);
+  const menutupRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Animasi masuk: geser dari kanan setelah frame pertama.
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setTampil(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Tutup: mainkan animasi keluar dulu, baru unmount.
+  const tutup = useCallback(() => {
+    if (menutupRef.current) return;
+    menutupRef.current = true;
+    setTampil(false);
+    window.setTimeout(() => onCloseRef.current(), MS_ANIM);
+  }, []);
   // Snapshot jumlah belum dibaca saat panel dibuka; badge induk langsung
   // dinolkan sesudah dibaca, jadi sekat tidak boleh ikut berubah.
   const [sekatDari] = useState(belumDibaca);
@@ -73,11 +96,11 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
 
   useEffect(() => {
     const saatTombol = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") tutup();
     };
     document.addEventListener("keydown", saatTombol);
     return () => document.removeEventListener("keydown", saatTombol);
-  }, [onClose]);
+  }, [tutup]);
 
   // Pesan urut lama -> baru, jadi gulir selalu ke bawah setiap thread berubah.
   useEffect(() => {
@@ -106,13 +129,15 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
   return createPortal(
               <>
             <div
-              onClick={() => onClose()}
-              className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm"
+              onClick={() => tutup()}
+              style={{ opacity: tampil ? 1 : 0 }}
+              className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm transition-opacity duration-200 ease-out"
             />
             <aside
               role="dialog"
               aria-label={`Chat ${trx.no_invoice}`}
-              className="ui-v2 fixed right-0 top-0 z-[9999] flex h-full w-full max-w-[380px] flex-col overflow-hidden border-l border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl"
+              style={{ transform: tampil ? "translateX(0)" : "translateX(100%)" }}
+              className="ui-v2 fixed right-0 top-0 z-[9999] flex h-full w-full max-w-[380px] flex-col overflow-hidden border-l border-solid border-[var(--border-color)] bg-[var(--bg-surface)] shadow-2xl transition-transform duration-200 ease-out"
             >
               <div className="flex items-start justify-between gap-2 border-b border-solid border-[var(--border-color)] px-4 py-3">
                 <div className="min-w-0">
@@ -125,7 +150,7 @@ export default function ChatPanelTransaksi({ trx, onClose, onRead, belumDibaca =
                 </div>
                 <button
                   type="button"
-                  onClick={() => onClose()}
+                  onClick={() => tutup()}
                   aria-label="Tutup chat"
                   className="h-7 w-7 shrink-0 rounded-md border border-solid border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                 >
