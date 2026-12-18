@@ -9,7 +9,7 @@ import { useTransactionsAktif } from "@/hooks/useTransactions";
 import ModalEditTransaksi from "@/components/booking/ModalEditTransaksi";
 import FormBookingBaru from "@/components/booking/FormBookingBaru";
 import { Modal } from "@/components/ui/Modal";
-import ModalPerpanjang from "@/components/ModalPerpanjang";
+import ModalPerpanjang from "@/features/transactions/components/ModalPerpanjang";
 import PilihSN from "@/components/PilihSN";
 import { useStatusFilter } from "@/features/status/hooks/useStatusFilter";
 import { useStatusAksi } from "@/features/status/hooks/useStatusAksi";

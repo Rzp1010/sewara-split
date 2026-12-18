@@ -18,8 +18,8 @@ import {
   parseJaminan,
   terBlacklist,
   hpNormal,
-  bebasJumlahPerPeriode,
 } from "@/lib/utils";
+import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
 import { getFITUR } from "@/lib/features";
 import BuktiDropzone from "@/components/BuktiDropzone";
 import SearchableSelect from "@/components/SearchableSelect";

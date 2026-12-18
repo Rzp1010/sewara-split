@@ -17,9 +17,9 @@ import {
   kondisiUnit,
   catatanUnit,
   parseJaminan,
-  bebasJumlahPerPeriode,
   hpNormal,
 } from "@/lib/utils";
+import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
 import { getFITUR } from "@/lib/features";
 import InputHP from "@/components/ui/InputHP";
 import {

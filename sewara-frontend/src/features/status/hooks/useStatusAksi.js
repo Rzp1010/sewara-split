@@ -15,15 +15,17 @@ import {
   formatRupiah,
   formatTanggal,
   hitungDurasi,
-  geserWaktuKembaliRencana,
-  idBarangItem,
-  hitungUsulanPerpanjangan,
-  tierDurasiBerikut,
   hitungPembayaran,
   kondisiUnit,
   catatanUnit,
-  snsBebasPerPeriode,
 } from "@/lib/utils";
+import {
+  geserWaktuKembaliRencana,
+  hitungUsulanPerpanjangan,
+  tierDurasiBerikut,
+} from "@/features/transactions/lib/perpanjang";
+import { idBarangItem } from "@/features/transactions/lib/item";
+import { snsBebasPerPeriode } from "@/features/inventory/lib/sn";
 import { pisahSN, snsKeluarSekarang } from "@/lib/booking/helpers";
 import { getFITUR } from "@/lib/features";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
