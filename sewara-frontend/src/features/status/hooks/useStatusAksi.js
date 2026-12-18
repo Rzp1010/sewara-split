@@ -306,6 +306,9 @@ export function useStatusAksi({
           },
         ];
         trx.dilayani_oleh = namaPelayan;
+        // Perpanjang mengubah biaya transaksi yang mungkin sudah dibayar; modal
+        // ini sudah jadi konfirmasi user, jadi lewati guard server.
+        trx.konfirmasi_perubahan_total = true;
         if (!(await updateTransactions([trx])))
           return notify("Gagal menyimpan perpanjangan. Silakan coba lagi.", "error");
         setModalPerpanjang(null);
@@ -836,6 +839,7 @@ export function useStatusAksi({
     lengkapiModal,
     setLengkapiModal,
     bayarTrx,
+    setBayarTrx,
     bayarJumlah,
     setBayarJumlah,
     bayarMetode,
