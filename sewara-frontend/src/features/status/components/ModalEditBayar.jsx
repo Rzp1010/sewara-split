@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { urlBuktiBayar } from "@/lib/db";
+import { urlBuktiBayar } from "@/features/transactions/api";
 import { formatAngkaInput, formatTanggal } from "@/lib/utils";
 import BuktiDropzone from "@/components/BuktiDropzone";
 import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/features/status/lib/constants";

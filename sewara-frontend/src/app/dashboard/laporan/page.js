@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getSetting, getTransactionsLaporan, getTransactionsLaporanRange, getTransactionItemsSemua } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
+import { getTransactionsLaporan, getTransactionsLaporanRange, getTransactionItemsSemua } from "@/features/transactions/api";
 import { api } from "@/lib/api-client";
 import {
   formatRupiah,

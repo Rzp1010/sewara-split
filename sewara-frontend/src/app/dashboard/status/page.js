@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
-import { getSetting, getInventory, getTransactions, getTransactionById, updateTransactions, paksaSelesaiTransaksi, kembalikanTransaksi, tambahLogs, getNamaInvoice, uploadBuktiBayar } from "@/lib/db";
+import { getInventory, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
+import { getTransactions, getTransactionById, updateTransactions, paksaSelesaiTransaksi, kembalikanTransaksi, uploadBuktiBayar } from "@/features/transactions/api";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api-client";
 import {

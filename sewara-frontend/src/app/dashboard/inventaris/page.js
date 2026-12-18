@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useDebounce } from "use-debounce";
-import { getStok, getInventory, updateInventory, hapusInventory, getTransactionsAktif, getLastDbError } from "@/lib/db";
+import { getInventory, updateInventory, hapusInventory } from "@/lib/db";
+import { getTransactionsAktif, getLastDbError } from "@/features/transactions/api";
+import { getStok } from "@/features/inventory/lib/stok";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 

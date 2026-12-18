@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { getSetting, getInventory, getTransactionsRange } from "@/lib/db";
+import { getInventory } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
+import { getTransactionsRange } from "@/features/transactions/api";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useTransactionsAktif } from "@/hooks/useTransactions";

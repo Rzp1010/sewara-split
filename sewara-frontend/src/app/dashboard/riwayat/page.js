@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { getTransactionsRingkas, getTransactionById, eksporBuktiBayar, getBlacklist } from "@/lib/db";
+import { getBlacklist } from "@/lib/db";
+import { getTransactionsRingkas, getTransactionById, eksporBuktiBayar } from "@/features/transactions/api";
 import dynamic from "next/dynamic";
 import { formatRupiah, terBlacklist } from "@/lib/utils";
 import { Button, EmptyState } from "@/components/ui";

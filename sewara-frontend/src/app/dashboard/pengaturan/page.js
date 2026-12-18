@@ -1,15 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  getSetting,
-  getSettingTenant,
-  setSetting,
-  setSettingTenant,
-  updateUser,
-  hapusSemuaData,
-  hapusInvoiceHeader,
-} from "@/lib/db";
+import { updateUser, hapusSemuaData, hapusInvoiceHeader } from "@/lib/db";
+import { getSetting, getSettingTenant, setSetting, setSettingTenant } from "@/lib/settings";
 import { api } from "@/lib/api-client";
 import { ROLE_SUPERADMIN, ROLE_OWNER } from "@/lib/role";
 import { VERSI_APLIKASI } from "@/lib/version";

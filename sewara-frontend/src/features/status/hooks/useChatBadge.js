@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { getChatUnread } from "@/lib/db";
+import { getChatUnread } from "@/features/transactions/api";
 
 const KOSONG = { room: 0, perTrx: {}, total: 0 };
 

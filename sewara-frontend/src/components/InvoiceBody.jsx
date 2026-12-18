@@ -1,6 +1,6 @@
 "use client";
 
-import { getSetting } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 import { API_BASE } from "@/lib/api-client";
 import { formatTanggal, formatJaminan } from "@/lib/utils";
 import {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getChatMessages, kirimChat, tandaiChatDibaca } from "@/lib/db";
+import { getChatMessages, kirimChat, tandaiChatDibaca } from "@/features/transactions/api";
 import { formatJam } from "@/features/status/lib/tampilan";
 import { BTN_PRIMARY } from "@/features/status/lib/constants";
 

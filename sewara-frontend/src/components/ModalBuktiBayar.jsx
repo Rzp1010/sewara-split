@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { urlBuktiBayar } from "@/lib/db";
+import { urlBuktiBayar } from "@/features/transactions/api";
 import { formatTanggal } from "@/lib/utils";
 
 // Thumbnail 40px: url proxy langsung dari path.

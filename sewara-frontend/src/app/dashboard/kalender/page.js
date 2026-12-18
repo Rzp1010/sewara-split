@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, memo } from "react";
-import { getSetting, setSetting, getTransactionsRangeRingkas } from "@/lib/db";
+import { getSetting, setSetting } from "@/lib/settings";
+import { getTransactionsRangeRingkas } from "@/features/transactions/api";
 import { createPortal } from "react-dom";
 import { formatRupiah, hitungPembayaran } from "@/lib/utils";
 import ErrorMuat from "@/components/ErrorMuat";

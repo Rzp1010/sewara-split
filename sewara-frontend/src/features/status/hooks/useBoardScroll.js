@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSetting } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 
 // Geser board horizontal: mode dari setting, posisi panah kiri/kanan, dan
 // pengukuran ulang tiap filter berubah (lebar konten ikut berubah).

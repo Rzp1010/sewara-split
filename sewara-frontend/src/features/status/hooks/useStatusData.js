@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import {
-  getTransactionItemsBulk,
-  getTransactionsSelesai,
-  getTransactionsBelumSelesai,
-} from "@/lib/db";
+import { getTransactionItemsBulk, getTransactionsSelesai, getTransactionsBelumSelesai } from "@/features/transactions/api";
 import { rentangTanggal } from "@/features/status/lib/transaksi";
 
 // Lengkapi transaksi dengan item (bulk) supaya kartu bisa render S/N & paket.

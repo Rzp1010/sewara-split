@@ -1,6 +1,6 @@
 // Aturan jam operasional untuk pemilih waktu (dipakai halaman Booking dan
 // modal edit transaksi yang bisa dipanggil dari halaman lain).
-import { getSetting } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 import { batasAmbilMundur } from "@/lib/booking/helpers";
 
 export const filterTime = (time) => {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { getInventory, getInventoryByIds, updateInventory, getTransactionsAktif, getTransactionsCari, getTransactionById, updateTransactions, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { getInventory, getInventoryByIds, updateInventory, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { getTransactionsAktif, getTransactionsCari, getTransactionById, updateTransactions } from "@/features/transactions/api";
 import { useDebounce } from "use-debounce";
 import dynamic from "next/dynamic";
 

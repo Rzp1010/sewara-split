@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getAturanDpHangus, hitungDpHangus } from "@/lib/db";
+import { getAturanDpHangus, hitungDpHangus } from "@/features/transactions/lib/dp";
 import { formatRupiah } from "@/lib/utils";
 
 /**

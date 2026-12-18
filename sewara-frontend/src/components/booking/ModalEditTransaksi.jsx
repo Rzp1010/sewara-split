@@ -5,23 +5,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  getSetting,
-  getSettingTenant,
-  getStok,
-  getInventory,
-  getInventoryByIds,
-  updateInventory,
-  getTransactionsAktif,
-  updateTransactions,
-  getLastDbError,
-  getNamaInvoice,
-  getPelangganSuggestions,
-  getPromoCodes,
-  validasiPromo,
-  pakaiPromo,
-  promoSudahKadaluarsa,
-} from "@/lib/db";
+import { getInventory, getInventoryByIds, updateInventory, getNamaInvoice, getPelangganSuggestions, getPromoCodes, validasiPromo, pakaiPromo } from "@/lib/db";
+import { getSetting, getSettingTenant } from "@/lib/settings";
+import { getTransactionsAktif, updateTransactions, getLastDbError } from "@/features/transactions/api";
+import { getStok } from "@/features/inventory/lib/stok";
+import { promoSudahKadaluarsa } from "@/features/promo/lib/kadaluarsa";
 import {
   hitungDurasi,
   hitungSubtotal,

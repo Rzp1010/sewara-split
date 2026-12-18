@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { getTransactionsAktif } from "@/lib/db";
+import { getTransactionsAktif } from "@/features/transactions/api";
 let cacheData = null;
 let cacheTimestamp = null;
 let pendingFetch = null;
