@@ -26,7 +26,7 @@ import {
 } from "@/features/transactions/lib/perpanjang";
 import { idBarangItem } from "@/features/transactions/lib/item";
 import { snsBebasPerPeriode } from "@/features/inventory/lib/sn";
-import { pisahSN, snsKeluarSekarang } from "@/lib/booking/helpers";
+import { pisahSN, snsKeluarSekarang } from "@/features/booking/lib/stok";
 import { getFITUR } from "@/lib/features";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
 import {

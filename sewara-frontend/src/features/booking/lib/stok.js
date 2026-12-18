@@ -1,22 +1,5 @@
-// Helper murni halaman Booking: konstanta jaminan, indeks S/N per periode,
-// dan perhitungan tampilan. Tidak mengimpor apa pun supaya bisa diuji tanpa
-// browser (`node .uji/cek-booking-helpers.mjs`).
-
-export const DEFAULT_JAMINAN = ["E-KTP", "SIM", "Tanpa Jaminan"];
-export const TANPA_JAMINAN = "Tanpa Jaminan";
-
-/* Aturan eksklusif "Tanpa Jaminan": pilih ini -> kosongkan & disable lain;
-   pilih lain -> lepas "Tanpa Jaminan". */
-export function toggleJaminan(terpilih, opsi) {
-  const arr = Array.isArray(terpilih) ? terpilih : [];
-  if (opsi === TANPA_JAMINAN) {
-    return arr.includes(TANPA_JAMINAN) ? [] : [TANPA_JAMINAN];
-  }
-  const tanpa = arr.filter((x) => x !== TANPA_JAMINAN);
-  return tanpa.includes(opsi)
-    ? tanpa.filter((x) => x !== opsi)
-    : [...tanpa, opsi];
-}
+// Helper stok/S/N booking: indeks S/N per periode dan perhitungan tampilan.
+// Murni (tanpa localStorage/browser), bisa diuji lewat `node --test`.
 
 /**
  * Pisah teks S/N jadi daftar bersih: pemisah koma, tiap nilai di-trim.
@@ -165,39 +148,4 @@ export function batasAmbilMundur(sekarang = Date.now()) {
   const t = new Date(sekarang);
   t.setMinutes(t.getMinutes() < 30 ? 0 : 30, 0, 0);
   return new Date(t.getTime() - 30 * 60000);
-}
-
-export const getStatusClass = (status) =>
-  ({
-    Booking: "bg-amber-500 text-white",
-    Disewa: "bg-blue-500 text-white",
-    Mendekati: "bg-yellow-500 text-white",
-    Telat: "bg-[#F04438] text-white",
-    "Belum Selesai": "bg-indigo-500 text-white",
-    Selesai: "bg-[#579171] text-white",
-  })[status] || "bg-[var(--bg-subtle)] text-[var(--text-primary)]";
-
-// Persentase member efektif: tier durasi (jika ada & durasi diketahui) menang;
-// fallback ke diskon_persen fixed. Non-member / 0 → { persen: 0, sumber: null }.
-export function persentaseMemberEfektif(memberObj, totalJam) {
-  const aturan = Array.isArray(memberObj?.diskon_durasi_aturan)
-    ? memberObj.diskon_durasi_aturan
-    : [];
-  if (aturan.length && Number(totalJam) > 0) {
-    const cocok = aturan
-      .filter(
-        (r) =>
-          Number(r?.min_hari) >= 1 &&
-          Number(r?.persentase) > 0 &&
-          totalJam >= Number(r.min_hari) * 24,
-      )
-      .sort((a, b) => Number(b.min_hari) - Number(a.min_hari))[0];
-    if (cocok)
-      return {
-        persen: Math.min(100, Number(cocok.persentase)),
-        sumber: `durasi ≥${cocok.min_hari} hari`,
-      };
-  }
-  const fixed = Number(memberObj?.diskon_persen) || 0;
-  return fixed > 0 ? { persen: fixed, sumber: "member" } : { persen: 0, sumber: null };
 }

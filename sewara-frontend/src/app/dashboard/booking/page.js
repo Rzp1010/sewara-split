@@ -21,12 +21,12 @@ const InvoiceView = dynamic(() => import("@/components/InvoiceView"), {
   ),
 });
 import LoadingOverlay from "@/components/LoadingOverlay";
-import BatalBookingModal from "@/components/BatalBookingModal";
-import FormBookingBaru from "@/components/booking/FormBookingBaru";
-import ModalEditTransaksi from "@/components/booking/ModalEditTransaksi";
+import BatalBookingModal from "@/features/booking/components/BatalBookingModal";
+import FormBookingBaru from "@/features/booking/components/FormBookingBaru";
+import ModalEditTransaksi from "@/features/booking/components/ModalEditTransaksi";
 import PencarianAdaptif from "@/components/ui/PencarianAdaptif";
 
-import { bangunIndeks, snsRujukLainIdx } from "@/lib/booking/helpers";
+import { bangunIndeks, snsRujukLainIdx } from "@/features/booking/lib/stok";
 
 const kelasStatusBooking = {
   Booking: "ui-booking-badge--warning",

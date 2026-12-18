@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { hitungDiskonMurni } from "../src/lib/booking/diskon.js";
+import { hitungDiskonMurni } from "../src/features/booking/lib/diskon.js";
 
 const gratis = hitungDiskonMurni(250000, {
   member: { status: "aktif", diskon_persen: 100 },

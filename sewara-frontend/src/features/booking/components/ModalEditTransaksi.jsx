@@ -9,7 +9,7 @@ import { getInventory, getInventoryByIds, updateInventory, getNamaInvoice, getPe
 import { getSetting, getSettingTenant } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, getLastDbError } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";
-import { promoSudahKadaluarsa } from "@/features/promo/lib/kadaluarsa";
+import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";
 import {
   hitungDurasi,
   hitungSubtotal,
@@ -26,19 +26,21 @@ import {
   DEFAULT_JAMINAN,
   TANPA_JAMINAN,
   toggleJaminan,
+} from "@/features/booking/lib/jaminan";
+import {
   bangunIndeks,
   hitungStokIdx,
   snsRujukLainIdx,
   snsTerpakaiIdx,
   snsBebasIdx,
-} from "@/lib/booking/helpers";
-import { hitungDiskonMurni } from "@/lib/booking/diskon";
-import { filterTime, lewatJamTutup } from "@/lib/booking/jam";
+} from "@/features/booking/lib/stok";
+import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
+import { filterTime, lewatJamTutup } from "@/features/booking/lib/jam";
 import { useNotify } from "@/components/NotificationProvider";
 import SearchableSelect from "@/components/SearchableSelect";
 import DateTimePicker from "@/components/DateTimePicker";
 import PilihSN from "@/components/PilihSN";
-import PanelAksesoris from "@/components/booking/PanelAksesoris";
+import PanelAksesoris from "@/features/booking/components/PanelAksesoris";
 
 export default function ModalEditTransaksi({
   trx,

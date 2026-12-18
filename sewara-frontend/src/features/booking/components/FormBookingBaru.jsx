@@ -6,7 +6,7 @@ import { getInventory, getInventoryByIds, updateInventory, getPromoCodes, valida
 import { getSetting, getSettingTenant } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, tambahTransactions, getLastDbError, buatIDUnik, uploadBuktiBayar } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";
-import { promoSudahKadaluarsa } from "@/features/promo/lib/kadaluarsa";
+import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";
 
 import {
   formatAngkaInput,
@@ -26,8 +26,8 @@ import SearchableSelect from "@/components/SearchableSelect";
 import DateTimePicker from "@/components/DateTimePicker";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import PilihSN from "@/components/PilihSN";
-import PanelJaminan from "@/components/booking/PanelJaminan";
-import PanelAksesoris from "@/components/booking/PanelAksesoris";
+import PanelJaminan from "@/features/booking/components/PanelJaminan";
+import PanelAksesoris from "@/features/booking/components/PanelAksesoris";
 import InputHP from "@/components/ui/InputHP";
 import { Modal } from "@/components/ui/Modal";
 
@@ -35,14 +35,16 @@ import {
   DEFAULT_JAMINAN,
   TANPA_JAMINAN,
   toggleJaminan,
+} from "@/features/booking/lib/jaminan";
+import {
   bangunIndeks,
   snsTerpakaiIdx,
   snsBebasIdx,
   hitungStokIdx,
   batasAmbilMundur,
-} from "@/lib/booking/helpers";
-import { hitungDiskonMurni } from "@/lib/booking/diskon";
-import { filterTime, lewatJamTutup } from "@/lib/booking/jam";
+} from "@/features/booking/lib/stok";
+import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
+import { filterTime, lewatJamTutup } from "@/features/booking/lib/jam";
 
 
 export default function FormBookingBaru({ mode = "page", daftarAktif = [], katalog = null, notify = () => {}, confirmChoice = async () => null, onSukses, onTutup }) {
@@ -349,7 +351,7 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
     return new Date(iso).toISOString().slice(0, 16);
   }
 
-  // Pembungkus: inti perhitungan ada di lib/booking/diskon.js (murni, bisa
+  // Pembungkus: inti perhitungan ada di features/booking/lib/diskon.js (murni, bisa
   // dipakai ulang modal edit yang dipanggil halaman lain).
   function hitungDiskon(biaya, memberOverride, promoOverride, nowOverride, durasiOverride) {
     return hitungDiskonMurni(biaya, {

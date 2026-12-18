@@ -1,5 +1,8 @@
 "use client";
 
+// Form disinkronkan dari prop `transaction` saat berubah (pola lama, dipindah apa adanya).
+/* eslint-disable react-hooks/set-state-in-effect */
+
 import { useState, useEffect } from "react";
 import { getAturanDpHangus, hitungDpHangus } from "@/features/transactions/lib/dp";
 import { formatRupiah } from "@/lib/utils";

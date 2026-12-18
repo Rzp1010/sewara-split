@@ -4,7 +4,7 @@
  * Sudah dipindah: settings → `@/lib/settings`, transaksi/bukti bayar/chat →
  * `@/features/transactions/api`, stok → `@/features/inventory/lib/stok`,
  * aturan DP → `@/features/transactions/lib/dp`, promo kedaluwarsa →
- * `@/features/promo/lib/kadaluarsa`. Jangan tambah fungsi baru di sini;
+ * `@/features/booking/lib/kadaluarsa`. Jangan tambah fungsi baru di sini;
  * taruh di modul domainnya.
  *
  * Semua data lewat backend API (`@/lib/api-client`); tidak ada Supabase.

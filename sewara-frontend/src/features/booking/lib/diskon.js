@@ -1,7 +1,7 @@
 // Inti perhitungan diskon (murni — tanpa localStorage/browser).
 // Dipakai halaman Booking (form & modal edit) dan bisa diuji lewat
 // `node .uji/cek-diskon.mjs`.
-import { persentaseMemberEfektif } from "./helpers.js";
+import { persentaseMemberEfektif } from "./member.js";
 
 /**
  * Hitung diskon member/promo/custom dari satu angka biaya.

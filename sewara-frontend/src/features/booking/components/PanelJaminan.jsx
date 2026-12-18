@@ -1,6 +1,6 @@
 "use client";
 
-import { TANPA_JAMINAN } from "@/lib/booking/helpers";
+import { TANPA_JAMINAN } from "@/features/booking/lib/jaminan";
 
 /**
  * Pemilih jaminan dengan chip UI v2. Aturan eksklusif "Tanpa Jaminan"
