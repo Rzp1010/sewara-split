@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getInventory } from "@/lib/db";
-import { getTransactionsAktif } from "@/features/transactions/api";
+import { useTransactionsAktif } from "@/hooks/useTransactions";
 
-// Sumber data halaman booking: katalog inventaris + transaksi aktif.
+// Sumber data halaman booking: katalog inventaris + transaksi aktif (cache bersama).
 export function useBookingData({ notify }) {
+  const { data: cachedTransactions, refetch: refetchTransactions } =
+    useTransactionsAktif();
   const [inv, setInv] = useState([]);
-  const [trx, setTrx] = useState([]);
   const [loading, setLoadingState] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -26,12 +27,11 @@ export function useBookingData({ notify }) {
     if (!sedangSimpan.current) setLoadingState("Memuat data...");
     setLoadError(false);
     try {
-      const [inventoryData, transactionData] = await Promise.all([
+      const [inventoryData] = await Promise.all([
         getInventory(),
-        getTransactionsAktif(),
+        refetchTransactions(),
       ]);
       setInv(inventoryData || []);
-      setTrx(transactionData || []);
     } catch (err) {
       console.error("[Booking] Load error:", err);
       setLoadError(true);
@@ -39,7 +39,7 @@ export function useBookingData({ notify }) {
     } finally {
       if (!sedangSimpan.current) setLoadingState("");
     }
-  }, [notify]);
+  }, [notify, refetchTransactions]);
 
   useEffect(() => {
     (async () => {
@@ -47,7 +47,8 @@ export function useBookingData({ notify }) {
     })();
   }, [muat, refresh]);
 
-  // Muat ulang saat data berubah dari halaman lain (booking disimpan/diubah/dibatalkan).
+  // Muat ulang inventaris saat data berubah dari halaman lain; transaksi diurus
+  // cache hook (dataChanged -> invalidate + refetch).
   useEffect(() => {
     const handler = () => {
       if (!sedangSimpan.current) setRefresh((r) => r + 1);
@@ -58,5 +59,12 @@ export function useBookingData({ notify }) {
 
   const refreshData = useCallback(() => setRefresh((r) => r + 1), []);
 
-  return { inv, trx, loading, setLoading, loadError, refreshData };
+  return {
+    inv,
+    trx: cachedTransactions || [],
+    loading,
+    setLoading,
+    loadError,
+    refreshData,
+  };
 }

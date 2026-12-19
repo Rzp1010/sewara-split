@@ -16,7 +16,6 @@ import {
   formatRupiah,
   kondisiUnit,
   catatanUnit,
-  parseJaminan,
   hpNormal,
 } from "@/lib/utils";
 import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
@@ -26,6 +25,7 @@ import {
   DEFAULT_JAMINAN,
   TANPA_JAMINAN,
   toggleJaminan,
+  parseJaminan,
 } from "@/features/booking/lib/jaminan";
 import {
   bangunIndeks,
@@ -35,7 +35,7 @@ import {
   snsBebasIdx,
 } from "@/features/booking/lib/stok";
 import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
-import { filterTime, lewatJamTutup } from "@/features/booking/lib/jam";
+import { useJamOperasional } from "@/features/booking/hooks/useJamOperasional";
 import { useNotify } from "@/components/NotificationProvider";
 import SearchableSelect from "@/components/SearchableSelect";
 import DateTimePicker from "@/components/DateTimePicker";
@@ -53,6 +53,7 @@ export default function ModalEditTransaksi({
   onBatalkan = null,
 }) {
   const { notify } = useNotify();
+  const { filterTime, lewatJamTutup } = useJamOperasional();
 
   // Data pendukung: pakai kiriman halaman kalau ada, kalau tidak ambil sendiri.
   const [inv, setInv] = useState(invAwal || []);

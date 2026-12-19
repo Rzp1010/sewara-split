@@ -1,21 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { useDebounce } from "use-debounce";
-import { getInventory, getInventoryByIds, updateInventory, getPromoCodes, validasiPromo, pakaiPromo, tambahLogs, getNamaInvoice, getPelangganSuggestions, cekBlacklist, getBlacklist } from "@/lib/db";
-import { getSetting, getSettingTenant } from "@/lib/settings";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { getInventory, getInventoryByIds, updateInventory, pakaiPromo, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, tambahTransactions, getLastDbError, buatIDUnik, uploadBuktiBayar } from "@/features/transactions/api";
-import { getStok } from "@/features/inventory/lib/stok";
-import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";
 
 import {
   formatAngkaInput,
   formatRupiah,
-  hitungDurasi,
-  hitungSubtotal,
   kondisiUnit,
   catatanUnit,
-  parseJaminan,
   terBlacklist,
   hpNormal,
 } from "@/lib/utils";
@@ -31,75 +25,52 @@ import PanelAksesoris from "@/features/booking/components/PanelAksesoris";
 import InputHP from "@/components/ui/InputHP";
 import { Modal } from "@/components/ui/Modal";
 
-import {
-  DEFAULT_JAMINAN,
-  TANPA_JAMINAN,
-  toggleJaminan,
-} from "@/features/booking/lib/jaminan";
+import { toggleJaminan } from "@/features/booking/lib/jaminan";
 import {
   bangunIndeks,
   snsTerpakaiIdx,
-  snsBebasIdx,
   hitungStokIdx,
   batasAmbilMundur,
 } from "@/features/booking/lib/stok";
-import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
-import { filterTime, lewatJamTutup } from "@/features/booking/lib/jam";
+import { useJamOperasional } from "@/features/booking/hooks/useJamOperasional";
+import { useStokBooking } from "@/features/booking/hooks/useStokBooking";
+import { useBlacklistPenyewa } from "@/features/booking/hooks/useBlacklistPenyewa";
+import { useJaminanAksesoris } from "@/features/booking/hooks/useJaminanAksesoris";
+import { useMemberPromoData } from "@/features/booking/hooks/useMemberPromoData";
+import { useWaktuBooking } from "@/features/booking/hooks/useWaktuBooking";
+import { useKeranjangBooking } from "@/features/booking/hooks/useKeranjangBooking";
+import { useDiskonBooking } from "@/features/booking/hooks/useDiskonBooking";
+import {
+  cariBookingSama,
+  susunTransaksiBooking,
+  susunMergeTarget,
+} from "@/features/booking/lib/susun";
 
 
 export default function FormBookingBaru({ mode = "page", daftarAktif = [], katalog = null, notify = () => {}, confirmChoice = async () => null, onSukses, onTutup }) {
+  const { filterTime, lewatJamTutup } = useJamOperasional();
   const [invFetched, setInvFetched] = useState([]);
   const inv = useMemo(() => katalog !== null ? (katalog || []) : invFetched, [katalog, invFetched]);
   const trx = daftarAktif;
-  const [cart, setCart] = useState([]);
-  const [kalkulasi, setKalkulasi] = useState({
-    error: "Pilih waktu",
-    biaya: 0,
-    durasi_teks: "-",
-  });
-  const [ambilWaktu, setAmbilWaktu] = useState(null);
-  const [kembaliWaktu, setKembaliWaktu] = useState(null);
-  const [showCustom, setShowCustom] = useState(false);
-  const [selectedDurasi, setSelectedDurasi] = useState(null);
-  const [selectedProductId, setSelectedProductId] = useState("");
-  const [customItemOpen, setCustomItemOpen] = useState(false);
-  const [customItemName, setCustomItemName] = useState("");
-  const [customItemPrice, setCustomItemPrice] = useState("");
   const [dpJumlah, setDpJumlah] = useState("");
   const [dpMetode, setDpMetode] = useState("Tunai");
   const [buktiFile, setBuktiFile] = useState(null);
-  const [printilanTerpilih, setPrintilanTerpilih] = useState([]);
-  const [printilanCustom, setPrintilanCustom] = useState("");
-  const [printilanDaftar, setPrintilanDaftar] = useState([]);
-  const [printilanMode, setPrintilanMode] = useState("dicentang");
+  const {
+    printilanDaftar,
+    printilanMode,
+    printilanTerpilih,
+    setPrintilanTerpilih,
+    printilanCustom,
+    setPrintilanCustom,
+    daftarJaminan,
+    jaminanTerpilih,
+    setJaminanTerpilih,
+  } = useJaminanAksesoris();
   const [loading, setLoading] = useState("");
-  // true selama simpan booking: muat() dan listener dataChanged menahan diri,
-  // jadi satu indikator loading menutup simpan + muat ulang data.
-  const sedangSimpan = useRef(false);
-  const [jaminanTerpilih, setJaminanTerpilih] = useState(["E-KTP"]);
-  const [daftarJaminan, setDaftarJaminan] = useState(DEFAULT_JAMINAN);
-  const [snOptions, setSnOptions] = useState([]);
-  const [snDipilih, setSnDipilih] = useState("");
-  const [snKeranjang, setSnKeranjang] = useState(null);
-  const cartRef = useRef(cart);
-  const hitungTotalRef = useRef(null);
   const prefillTerpakai = useRef(false);
+  const keranjangRef = useRef({});
 
-  const [daftarMember, setDaftarMember] = useState([]);
-  const [memberDipilih, setMemberDipilih] = useState(null);
-  const [daftarPromo, setDaftarPromo] = useState([]);
-  const [kodePromoInput, setKodePromoInput] = useState("");
-  const [diskonCustomInput, setDiskonCustomInput] = useState("");
-  const [diskonCustomTipe, setDiskonCustomTipe] = useState("%");
-  const [showPromoDiskon, setShowPromoDiskon] = useState(false);
-  const [promoDipilih, setPromoDipilih] = useState(null);
-  const [pilihSatu, setPilihSatu] = useState(null);
-  const [aturanDiskon, setAturanDiskon] = useState({
-    stack: "terbesar",
-    maksPersen: 100,
-    minTransaksi: 0,
-  });
-  const [kini, setKini] = useState(0);
+  const { daftarMember, daftarPromo, aturanDiskon } = useMemberPromoData();
 
   // Identitas penyewa (controlled) + autocomplete member
   const [namaPenyewa, setNamaPenyewa] = useState("");
@@ -107,47 +78,106 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
   const [alamat_penyewa, setAlamatPenyewa] = useState("");
   const [saranMember, setSaranMember] = useState([]);
   const [showSaran, setShowSaran] = useState(false);
-  const [blacklistHit, setBlacklistHit] = useState(null);
+  const { blacklistHit, blacklistArr } = useBlacklistPenyewa({
+    namaPenyewa,
+    hp_penyewa,
+  });
 
-  // Cek blacklist saat nama/HP penyewa berubah (debounce 500ms).
-  const [identitasCek] = useDebounce(`${namaPenyewa}|${hp_penyewa}`, 500);
-  useEffect(() => {
-    const [nama, hp] = String(identitasCek || "").split("|");
-    let aktif = true;
-    if (!nama.trim() || !hp.trim()) {
-      queueMicrotask(() => {
-        if (aktif) setBlacklistHit(null);
-      });
-      return () => {
-        aktif = false;
-      };
-    }
-    cekBlacklist(nama.trim(), hp.trim()).then((h) => {
-      if (aktif) setBlacklistHit(h?.hit ? h : null);
-    });
-    return () => {
-      aktif = false;
-    };
-  }, [identitasCek]);
+  const {
+    ambilWaktu,
+    setAmbilWaktu,
+    kembaliWaktu,
+    setKembaliWaktu,
+    showCustom,
+    setShowCustom,
+    selectedDurasi,
+    setSelectedDurasi,
+    durasiCepat,
+    isiDurasi,
+    pilihCustom,
+    gantiAmbil,
+    gantiKembali,
+  } = useWaktuBooking({ notify, keranjangRef });
 
-  useEffect(() => {
-    const perbarui = () => {
-      setKini(Date.now());
-    };
-    perbarui();
-    const t = setInterval(perbarui, 60000);
-    window.addEventListener("dataChanged", perbarui);
-    window.addEventListener("settingChanged", perbarui);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener("dataChanged", perbarui);
-      window.removeEventListener("settingChanged", perbarui);
-    };
-  }, []);
+  const {
+    indeks,
+    mulaiISO,
+    selesaiISO,
+    pakaiPeriode,
+    snsBebasCepat,
+    hitungStokBebas,
+    getCachedStock,
+    opsiKatalog,
+    snsTerpakaiCepat,
+  } = useStokBooking({ inv, trx, ambilWaktu, kembaliWaktu });
 
+  const {
+    cart,
+    setCart,
+    kalkulasi,
+    setKalkulasi,
+    selectedProductId,
+    setSelectedProductId,
+    customItemOpen,
+    setCustomItemOpen,
+    customItemName,
+    setCustomItemName,
+    customItemPrice,
+    setCustomItemPrice,
+    snOptions,
+    setSnOptions,
+    snDipilih,
+    setSnDipilih,
+    snKeranjang,
+    setSnKeranjang,
+    cartRef,
+    hitungTotal,
+    pilihKatalog,
+    tambahKeKeranjang,
+    tambahItemCustom,
+    hapusDariKeranjang,
+    ubahQtyKeranjang,
+    kunciSNKeranjang,
+    simpanKunciSNKeranjang,
+    revalidasiKeranjang,
+  } = useKeranjangBooking({
+    inv,
+    trx,
+    ambilWaktu,
+    kembaliWaktu,
+    mulaiISO,
+    selesaiISO,
+    pakaiPeriode,
+    indeks,
+    snsBebasCepat,
+    hitungStokBebas,
+    snsTerpakaiCepat,
+    notify,
+  });
+
+  // Handler useWaktuBooking memanggil keranjang lewat ref (dipanggil saat event).
   useEffect(() => {
-    cartRef.current = cart;
-  }, [cart]);
+    keranjangRef.current = { cartRef, hitungTotal, revalidasiKeranjang };
+  });
+
+  const {
+    memberDipilih,
+    setMemberDipilih,
+    kodePromoInput,
+    setKodePromoInput,
+    diskonCustomInput,
+    setDiskonCustomInput,
+    diskonCustomTipe,
+    setDiskonCustomTipe,
+    showPromoDiskon,
+    setShowPromoDiskon,
+    promoDipilih,
+    setPromoDipilih,
+    pilihSatu,
+    setPilihSatu,
+    hitungDiskon,
+    terapkanPromo,
+  } = useDiskonBooking({ daftarPromo, aturanDiskon, kalkulasi, notify });
 
   // Handoff gantt → booking: item dari Tracking Alat dititipkan lewat sessionStorage.
   // Ref item sudah membawa objek inventory utuh, jadi tidak perlu tunggu katalog.
@@ -187,528 +217,8 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
   }, []);
 
   useEffect(() => {
-    if (!getFITUR().memberPromo) return;
-    (async () => {
-      const [members, promos, stack, maks, min] = await Promise.all([
-        getPelangganSuggestions(),
-        getPromoCodes(),
-        getSettingTenant("diskon_stack", "terbesar"),
-        getSettingTenant("diskon_maks_persen", 100),
-        getSettingTenant("promo_min_transaksi", 0),
-      ]);
-      setDaftarMember(members || []);
-      setDaftarPromo(promos || []);
-      setAturanDiskon({
-        stack,
-        maksPersen: Number(maks) || 0,
-        minTransaksi: Number(min) || 0,
-      });
-    })();
-  }, []);
-
-  useEffect(() => {
-    let aktif = true;
-    (async () => {
-      try {
-        const [daftar, mode, daftarJaminanTenant] = await Promise.all([
-          getSettingTenant("printilan_daftar", []),
-          getSettingTenant("printilan_invoice_mode", "dicentang"),
-          getSettingTenant("daftar_jaminan", DEFAULT_JAMINAN),
-        ]);
-        if (!aktif) return;
-        setPrintilanDaftar(Array.isArray(daftar) ? daftar : []);
-        setPrintilanMode(mode || "dicentang");
-        const dasar =
-          Array.isArray(daftarJaminanTenant) && daftarJaminanTenant.length
-            ? daftarJaminanTenant
-            : DEFAULT_JAMINAN;
-        // "Tanpa Jaminan" selalu tersedia, walau tenant menyesuaikan daftar.
-        const dj = dasar.includes(TANPA_JAMINAN)
-          ? dasar
-          : [...dasar, TANPA_JAMINAN];
-        setDaftarJaminan(dj);
-        setJaminanTerpilih([
-          dj.includes("E-KTP") ? "E-KTP" : dj[0],
-        ]);
-      } catch { /* ignore - printilan optional */ }
-    })();
-    return () => { aktif = false; };
-  }, []);
-
-  useEffect(() => {
     if (katalog === null) getInventory().then((data) => setInvFetched(data || [])).catch(() => notify("Gagal memuat data booking", "error"));
   }, [katalog, notify]);
-
-  const indeks = useMemo(() => bangunIndeks(daftarAktif, inv), [daftarAktif, inv]);
-
-  function snsBebasCepat(idBarang, mulaiISO, selesaiISO, kecualiId) {
-    return snsBebasIdx(indeks, idBarang, mulaiISO, selesaiISO, kecualiId);
-  }
-
-  function hitungStokBebas(item, mulaiISO, selesaiISO, kecualiId) {
-    return hitungStokIdx(indeks, item, mulaiISO, selesaiISO, kecualiId);
-  }
-
-  const mulaiISO = ambilWaktu ? new Date(ambilWaktu).toISOString() : "";
-  const selesaiISO = kembaliWaktu ? new Date(kembaliWaktu).toISOString() : "";
-  const pakaiPeriode = Boolean(mulaiISO && selesaiISO);
-
-  /**
-   * Memoized stock calculation cache.
-   * Computes stock once per item and recalculates when relevant data changes.
-   */
-  const stockCache = useMemo(() => {
-    const cache = {};
-    inv.forEach((item) => {
-      cache[item.id] = pakaiPeriode
-        ? hitungStokBebas(item, mulaiISO, selesaiISO)
-        : getStok(item, inv);
-    });
-    return cache;
-  }, [inv, trx, indeks, pakaiPeriode, mulaiISO, selesaiISO]);
-
-  /**
-   * Get cached stock or compute missing item on demand.
-   * @param {Object} item Inventory item
-   * @returns {number} Stock quantity
-   */
-  const getCachedStock = useCallback(
-    (item) => {
-      if (!item || !item.id) return 0;
-      if (stockCache[item.id] !== undefined) return stockCache[item.id];
-      return pakaiPeriode
-        ? hitungStokBebas(item, mulaiISO, selesaiISO)
-        : getStok(item, inv);
-    },
-    [stockCache, pakaiPeriode, mulaiISO, selesaiISO, inv, indeks],
-  );
-
-  const opsiKatalog = useMemo(() => {
-    const options = [];
-    ["satuan", "bundling"].forEach((jenis) => {
-      const label = jenis === "satuan" ? "Alat Satuan" : "Paket Bundling";
-      const items = inv.filter((i) => i.jenis === jenis);
-      const tersedia = items.filter((i) => getCachedStock(i) > 0);
-      const habis = items.filter((i) => getCachedStock(i) < 1);
-      tersedia.forEach((item) => {
-        options.push({
-          value: String(item.id),
-          label: item.nama,
-          badge: `Stok ${getCachedStock(item)}`,
-          tag: (item.tag || "").trim(),
-          group: `${label} · ${(item.tag || "").trim() || "Tanpa Tag"}`,
-        });
-      });
-      habis.forEach((item) => {
-        options.push({
-          value: String(item.id),
-          label: item.nama,
-          badge: "Habis",
-          tag: (item.tag || "").trim(),
-          group: `${label} · ${(item.tag || "").trim() || "Tanpa Tag"}`,
-          disabled: true,
-        });
-      });
-    });
-    return options;
-  }, [inv, getCachedStock]);
-
-  function snsTerpakaiCepat(idBarang, mulaiISO, selesaiISO, kecualiId) {
-    const mulaiMs = mulaiISO ? new Date(mulaiISO).getTime() : -Infinity;
-    const selesaiMs = selesaiISO ? new Date(selesaiISO).getTime() : Infinity;
-    const m = indeks.rujuk.get(String(idBarang));
-    if (!m) return [];
-    const hasil = [];
-    m.forEach((periodeArr, s) => {
-      const bentrok = periodeArr.some((p) => {
-        if (p.trxId === kecualiId) return false;
-        const pa = p.ambil ? new Date(p.ambil).getTime() : -Infinity;
-        const sa = p.kembali ? new Date(p.kembali).getTime() : Infinity;
-        return pa < selesaiMs && mulaiMs < sa;
-      });
-      if (bentrok) hasil.push(s);
-    });
-    return hasil;
-  }
-
-
-
-  // Daftar blacklist untuk badge di saran penyewa. Refresh ikut `refresh`
-  // (yang sudah naik saat event dataChanged) — tanpa listener dobel.
-  const [blacklistArr, setBlacklistArr] = useState([]);
-  useEffect(() => {
-    let aktif = true;
-    getBlacklist().then((list) => {
-      if (aktif) setBlacklistArr(Array.isArray(list) ? list : []);
-    });
-    return () => {
-      aktif = false;
-    };
-  }, []);
-
-  function parseISO(iso) {
-    if (!iso) return "";
-    return new Date(iso).toISOString().slice(0, 16);
-  }
-
-  // Pembungkus: inti perhitungan ada di features/booking/lib/diskon.js (murni, bisa
-  // dipakai ulang modal edit yang dipanggil halaman lain).
-  function hitungDiskon(biaya, memberOverride, promoOverride, nowOverride, durasiOverride) {
-    return hitungDiskonMurni(biaya, {
-      member: memberOverride !== undefined ? memberOverride : memberDipilih,
-      promo: promoOverride !== undefined ? promoOverride : promoDipilih,
-      totalJam:
-        durasiOverride !== undefined ? durasiOverride : kalkulasi.totalJam,
-      aturanDiskon,
-      pilihSatu,
-      diskonCustomInput,
-      diskonCustomTipe,
-      now: nowOverride !== undefined ? nowOverride : kini,
-      fiturMemberPromo: getFITUR().memberPromo,
-      promoKadaluarsa: promoSudahKadaluarsa,
-    });
-  }
-
-  async function terapkanPromo() {
-    const kode = kodePromoInput.trim().toUpperCase();
-    if (!kode) return notify("Masukkan kode promo dulu!", "error");
-    const promo = daftarPromo.find(
-      (p) => String(p.kode || "").toUpperCase() === kode,
-    );
-    if (!promo)
-      return notify(
-        "Kode promo tidak valid atau sudah tidak berlaku.",
-        "error",
-      );
-    const now = Date.now();
-    const serverValidation = await validasiPromo(promo.id);
-    if (!serverValidation.ok)
-      return notify(
-        "Kode promo tidak valid atau sudah tidak berlaku.",
-        "error",
-      );
-    const dari = promo.berlaku_dari
-      ? new Date(promo.berlaku_dari).getTime()
-      : null;
-    const sampai = promo.berlaku_sampai
-      ? new Date(promo.berlaku_sampai).getTime()
-      : null;
-    const masaBerlaku = (!dari || now >= dari) && (!sampai || now <= sampai);
-    const kuotaOk =
-      promo.kuota == null || Number(promo.terpakai || 0) < Number(promo.kuota);
-    const minOk =
-      (kalkulasi.biaya || 0) >= (Number(aturanDiskon.minTransaksi) || 0);
-    if (promo.status !== "aktif" || !masaBerlaku || !kuotaOk || !minOk) {
-      return notify(
-        "Kode promo tidak valid atau sudah tidak berlaku.",
-        "error",
-      );
-    }
-    setPromoDipilih(promo);
-    setPilihSatu(null);
-    notify(`Kode promo ${promo.kode} diterapkan!`);
-  }
-
-  function hitungTotal(daftar, ambilOverride, kembaliOverride) {
-    const ambil =
-      ambilOverride || (ambilWaktu ? new Date(ambilWaktu).toISOString() : "");
-    const kembali =
-      kembaliOverride ||
-      (kembaliWaktu ? new Date(kembaliWaktu).toISOString() : "");
-    const dur = hitungDurasi(ambil, kembali);
-    let totalBiaya = 0;
-
-    setCart(daftar);
-
-    if (dur.error) {
-      setKalkulasi({ error: dur.error, biaya: 0, durasi_teks: dur.error });
-      return;
-    }
-
-    const updated = daftar.map((item) => {
-      const sub = item.custom ? Number(item.hargaSatuan) || 0 : hitungSubtotal(item, dur);
-      item.hargaSatuan = sub;
-      item.subtotal = sub * item.qty;
-      totalBiaya += item.subtotal;
-      return item;
-    });
-    setCart(updated);
-    setKalkulasi({
-      error: null,
-      biaya: totalBiaya,
-      durasi_teks: dur.durasi_teks,
-      totalJam: dur.totalJam,
-    });
-  }
-
-  useEffect(() => {
-    hitungTotalRef.current = hitungTotal;
-  });
-
-  useEffect(() => {
-    if (!ambilWaktu || !kembaliWaktu || cart.length === 0) return;
-    const ambilISO = new Date(ambilWaktu).toISOString();
-    const kembaliISO = new Date(kembaliWaktu).toISOString();
-    queueMicrotask(() => {
-      hitungTotalRef.current?.(cartRef.current, ambilISO, kembaliISO);
-    });
-  }, [ambilWaktu, kembaliWaktu, cart.length]);
-
-  const durasiCepat = [
-    { label: "6 Jam", jam: 6 },
-    { label: "12 Jam", jam: 12 },
-    { label: "24 Jam", jam: 24 },
-    { label: "3 Hari", jam: 72 },
-    { label: "7 Hari", jam: 168 },
-  ];
-
-  function isiDurasi(jam) {
-    if (!ambilWaktu) return notify("Isi waktu ambil dulu!", "error");
-    setShowCustom(false);
-    setSelectedDurasi(jam);
-    const k = new Date(ambilWaktu.getTime() + jam * 3600000);
-    setKembaliWaktu(k);
-    const ambilISO = new Date(ambilWaktu).toISOString();
-    const kembaliISO = k.toISOString();
-    hitungTotal(cartRef.current, ambilISO, kembaliISO);
-    revalidasiKeranjang(ambilISO, kembaliISO);
-  }
-
-  function pilihCustom() {
-    if (!ambilWaktu) return notify("Isi waktu ambil dulu!", "error");
-    setShowCustom(true);
-    setSelectedDurasi(null);
-    if (!kembaliWaktu) {
-      const k = new Date(ambilWaktu.getTime() + 3600000);
-      setKembaliWaktu(k);
-      const ambilISO = new Date(ambilWaktu).toISOString();
-      const kembaliISO = k.toISOString();
-      hitungTotal(cartRef.current, ambilISO, kembaliISO);
-      revalidasiKeranjang(ambilISO, kembaliISO);
-    }
-  }
-
-  function gantiAmbil(waktu) {
-    setAmbilWaktu(waktu);
-    setSelectedDurasi(null);
-    setShowCustom(false);
-    setKembaliWaktu(null);
-    const ambilISO = waktu ? new Date(waktu).toISOString() : "";
-    setTimeout(() => hitungTotal(cartRef.current, ambilISO, ""), 0);
-  }
-
-  function gantiKembali(waktu) {
-    setKembaliWaktu(waktu);
-    setShowCustom(true);
-    setSelectedDurasi(null);
-    /* Override ISO eksplisit: state kembaliWaktu belum ke-update di closure ini.
-       Tanpa override, hitungTotal pakai nilai lama → harga custom gak refresh. */
-    const ambilISO = ambilWaktu ? new Date(ambilWaktu).toISOString() : "";
-    const kembaliISO = waktu ? new Date(waktu).toISOString() : "";
-    setTimeout(() => {
-      hitungTotal(cartRef.current, ambilISO, kembaliISO);
-      revalidasiKeranjang(ambilISO, kembaliISO);
-    }, 0);
-  }
-
-  function pilihKatalog(id) {
-    if (!id) return;
-    const item = inv.find((i) => i.id == id);
-    if (!item) return;
-    if (item.jenis === "satuan") {
-      const snDiCart = cartRef.current
-        .filter((c) => c.idBarang == item.id)
-        .flatMap((c) => (c.sn || "").split(", "));
-      const mulaiISO = ambilWaktu ? new Date(ambilWaktu).toISOString() : "";
-      const selesaiISO = kembaliWaktu
-        ? new Date(kembaliWaktu).toISOString()
-        : "";
-      const snBebas =
-        mulaiISO && selesaiISO
-          ? snsBebasIdx(indeks, item.id, mulaiISO, selesaiISO)
-          : [...(item.sns || [])];
-      // Maintenance tak boleh disewa; sembunyikan dari opsi (server tetap otoritatif).
-      const snTersedia = snBebas.filter(
-        (s) => !snDiCart.includes(s) && kondisiUnit(item, s) !== "maintenance",
-      );
-      if (snTersedia.length === 0) {
-        setSnOptions([]);
-        setSnDipilih("");
-      } else {
-        const opts = [];
-        snTersedia.forEach((s) => {
-          const catatan = catatanUnit(item, s);
-          const bermasalah = kondisiUnit(item, s) === "bermasalah";
-          opts.push({
-            value: s,
-            label: `S/N: ${s}${bermasalah ? " ⚠ Bermasalah" : ""}`,
-            title: catatan || undefined,
-          });
-        });
-        if (!mulaiISO || !selesaiISO)
-          opts.push({
-            value: "",
-            label: "Ketersediaan per tanggal: isi waktu ambil/kembali dulu",
-            disabled: true,
-          });
-        setSnOptions(opts);
-        setSnDipilih(snTersedia[0]); // auto-pilih S/N paling awal
-      }
-    } else {
-      setSnDipilih("");
-      setSnOptions([]);
-    }
-  }
-
-  function tambahKeKeranjang() {
-    const idBarang = selectedProductId;
-    if (!idBarang) return;
-    const refBarang = inv.find((i) => i.id == idBarang);
-    if (!refBarang) return;
-    const c = [...cartRef.current];
-    const mulaiISO = ambilWaktu ? new Date(ambilWaktu).toISOString() : "";
-    const selesaiISO = kembaliWaktu ? new Date(kembaliWaktu).toISOString() : "";
-    const exist = c.find((item) => item.idBarang == idBarang);
-    const stok = pakaiPeriode
-      ? bebasJumlahPerPeriode(inv, trx, refBarang, mulaiISO, selesaiISO)
-      : getStok(refBarang, inv);
-    const qtyBaru = exist ? exist.qty + 1 : 1;
-    if (qtyBaru > stok)
-      return notify(`Unit bebas tidak cukup (sisa ${stok}).`, "error");
-
-    if (exist) {
-      if (exist.sn) notify("S/N yang dikunci dilepas karena jumlah unit berubah.", "warning");
-      exist.qty = qtyBaru;
-      if (refBarang.jenis === "satuan") exist.sn = "";
-    } else {
-      c.push({
-        idBarang,
-        ref: refBarang,
-        qty: 1,
-        sn: refBarang.jenis === "satuan" ? "" : undefined,
-        subtotal: 0,
-      });
-    }
-    hitungTotal(c);
-    setSelectedProductId("");
-    setSnDipilih("");
-    setSnOptions([]);
-  }
-
-  function tambahItemCustom() {
-    const nama = customItemName.trim();
-    const harga = Number(String(customItemPrice).replace(/\D/g, ""));
-    if (!nama) return notify("Nama barang wajib diisi.", "error");
-    if (!Number.isSafeInteger(harga) || harga <= 0)
-      return notify("Harga harus lebih dari 0.", "error");
-    hitungTotal([
-      ...cartRef.current,
-      {
-        idBarang: `custom-${crypto.randomUUID()}`,
-        custom: true,
-        ref: { nama, jenis: "custom" },
-        qty: 1,
-        hargaSatuan: harga,
-        subtotal: harga,
-      },
-    ]);
-    setCustomItemName("");
-    setCustomItemPrice("");
-    setCustomItemOpen(false);
-  }
-
-  function hapusDariKeranjang(idx) {
-    const c = [...cartRef.current];
-    c.splice(idx, 1);
-    hitungTotal(c);
-  }
-
-  function ubahQtyKeranjang(idx, nilai) {
-    const c = [...cartRef.current];
-    // Qty minimal 1: kolom tidak lagi bisa 0, jadi item tidak pernah terhapus
-    // otomatis dari sini (hapus hanya lewat tombol Hapus).
-    const qty = Math.max(1, parseInt(nilai, 10) || 1);
-    const item = c[idx];
-    if (item.custom) return;
-    const stok = pakaiPeriode
-      ? bebasJumlahPerPeriode(inv, trx, item.ref, mulaiISO, selesaiISO)
-      : getStok(item.ref, inv);
-    if (qty > stok)
-      return notify(`Unit bebas tidak cukup (sisa ${stok}).`, "error");
-    const sns = (item.sn || "").split(", ").filter(Boolean);
-    if (sns.length && sns.length !== qty)
-      return notify("Jumlah S/N terkunci harus sama dengan jumlah unit.", "error");
-    item.qty = qty;
-    hitungTotal(c);
-  }
-
-  // Satu modal untuk seluruh keranjang: barang satuan yang belum dikunci S/N
-  // ikut tampil sekaligus, bukan satu baris per modal.
-  function kunciSNKeranjang() {
-    const entries = cartRef.current
-      .map((item, idx) => ({ item, idx }))
-      .filter(({ item }) => item.ref?.jenis === "satuan")
-      .map(({ item, idx }) => ({
-        key: String(idx),
-        nama: item.ref?.nama ?? "(barang tidak ditemukan)",
-        butuh: item.qty || 1,
-        bebas: snsBebasCepat(item.idBarang, mulaiISO, selesaiISO),
-        pilihan: (item.sn || "").split(", ").filter(Boolean),
-      }));
-    if (entries.length === 0) return;
-    setSnKeranjang(entries);
-  }
-
-  function simpanKunciSNKeranjang(entries) {
-    const c = [...cartRef.current];
-    for (const e of entries) {
-      const item = c[Number(e.key)];
-      if (!item) continue;
-      item.sn = (e.pilihan || []).join(", ");
-    }
-    hitungTotal(c);
-    setSnKeranjang(null);
-  }
-
-  function revalidasiKeranjang(mulaiISO, selesaiISO) {
-    if (!mulaiISO || !selesaiISO) return;
-    const c = [...cartRef.current];
-    const hasil = [];
-    let berubah = false;
-    c.forEach((item) => {
-      if (item.custom) {
-        hasil.push(item);
-        return;
-      }
-      if (item.ref.jenis === "satuan") {
-        if (!item.sn) {
-          hasil.push(item);
-          return;
-        }
-        const terpakai = snsTerpakaiCepat(item.idBarang, mulaiISO, selesaiISO);
-        const snsBaru = item.sn
-          .split(", ")
-          .filter((s) => !terpakai.includes(s));
-        if (snsBaru.length !== item.sn.split(", ").length) berubah = true;
-        if (snsBaru.length > 0)
-          hasil.push({ ...item, sn: snsBaru.join(", "), qty: snsBaru.length });
-      } else {
-        const stok = hitungStokBebas(item.ref, mulaiISO, selesaiISO);
-        const qtyBaru = Math.min(item.qty, stok);
-        if (qtyBaru !== item.qty) berubah = true;
-        if (qtyBaru > 0) hasil.push({ ...item, qty: qtyBaru });
-      }
-    });
-    if (berubah) {
-      notify(
-        "Waktu diganti: barang yang bertabrakan di periode baru dihapus/disesuaikan.",
-        "error",
-      );
-      hitungTotal(hasil);
-    } else {
-      hitungTotal(c);
-    }
-  }
 
   // ---- Autocomplete member di kolom nama penyewa ----
   function gantiNamaPenyewa(v) {
@@ -845,48 +355,34 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
       const idx = bangunIndeks(trxAllSebelum, rawInv);
 
       const gabungStatus = getSetting("gabung_status", "booking");
-      let mergeTarget = null;
-      if (gabungStatus === "booking" || gabungStatus === "booking_disewa") {
-        const kandidat = trxAllSebelum
-          .filter((t) => {
-            const aktif =
-              gabungStatus === "booking_disewa"
-                ? t.status === "Booking" || t.status === "Disewa"
-                : t.status === "Booking";
-            if (!aktif) return false;
-            if (t.penyewa !== pyw) return false;
-            if ((t.hp_penyewa || "") !== hp) return false;
-            if ((t.alamat_penyewa || "") !== alamat) return false;
-            if ((t.jaminan_sewa || "") !== jaminan) {
-              const a = parseJaminan(t.jaminan_sewa).slice().sort().join("|");
-              const b = parseJaminan(jaminan).slice().sort().join("|");
-              if (a !== b) return false;
-            }
-            if ((t.waktu_ambil_rencana || "") !== ambilISO) return false;
-            if ((t.waktu_kembali_rencana || "") !== kembaliISO) return false;
-            return true;
-          })
-          .sort((a, b) => b.id - a.id)[0];
-        if (kandidat) {
-          const pilihan = await confirmChoice(
-            `Penyewa yang sama (${pyw}) sudah punya booking aktif ${kandidat.no_invoice} dengan periode sama persis. Gabungkan item baru ke booking tersebut?`,
-            [
-              {
-                label: "Gabungkan ke Booking",
-                value: "gabung",
-                bg: "bg-[var(--color-success)] text-white",
-              },
-              {
-                label: "Pisah (Buat Booking Baru)",
-                value: "pisah",
-                bg: "bg-[var(--ui-blue)] text-white",
-              },
-            ],
-            { icon: "gabung" },
-          );
-          if (pilihan === null) return;
-          if (pilihan === "gabung") mergeTarget = kandidat;
-        }
+      let mergeTarget = cariBookingSama(trxAllSebelum, {
+        gabungStatus,
+        penyewa: pyw,
+        hp,
+        alamat,
+        jaminan,
+        ambilISO,
+        kembaliISO,
+      });
+      if (mergeTarget) {
+        const pilihan = await confirmChoice(
+          `Penyewa yang sama (${pyw}) sudah punya booking aktif ${mergeTarget.no_invoice} dengan periode sama persis. Gabungkan item baru ke booking tersebut?`,
+          [
+            {
+              label: "Gabungkan ke Booking",
+              value: "gabung",
+              bg: "bg-[var(--color-success)] text-white",
+            },
+            {
+              label: "Pisah (Buat Booking Baru)",
+              value: "pisah",
+              bg: "bg-[var(--ui-blue)] text-white",
+            },
+          ],
+          { icon: "gabung" },
+        );
+        if (pilihan === null) return;
+        if (pilihan !== "gabung") mergeTarget = null;
       }
 
       const excludeId = mergeTarget ? mergeTarget.id : undefined;
@@ -966,62 +462,21 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
       const invUpdate = tempInv.filter((i) => invDiubah.has(i.id));
 
       if (mergeTarget) {
-        const target = mergeTarget;
         const d = hitungDiskon(
           kalkulasi.biaya,
           undefined,
           undefined,
           Date.now(),
         );
-        const tambahBiaya = d.biayaAkhir;
-        target.items = [
-          ...(target.items || []),
-          ...JSON.parse(JSON.stringify(c)),
-        ];
-        target.biaya = (target.biaya || 0) + tambahBiaya;
-        target.total_akhir = (target.biaya || 0) + (target.denda || 0);
-        if (d.totalDiskon > 0) {
-          const dl = target.diskon || {
-            memberId: null,
-            memberNama: null,
-            diskonMember: 0,
-            kodePromo: null,
-            diskonPromo: 0,
-            totalDiskon: 0,
-            biayaAsli: 0,
-          };
-          target.diskon = {
-            memberId:
-              memberDipilih?.sumber === "member"
-                ? memberDipilih.id
-                : dl.memberId || null,
-            memberNama:
-              memberDipilih?.sumber === "member"
-                ? memberDipilih.nama
-                : dl.memberNama || null,
-            diskonMember: dl.diskonMember + d.diskonMember,
-            kodePromo: promoDipilih?.kode ?? dl.kodePromo,
-            diskonPromo: dl.diskonPromo + d.diskonPromo,
-            totalDiskon: dl.totalDiskon + d.totalDiskon,
-            biayaAsli: dl.biayaAsli + kalkulasi.biaya,
-          };
-        }
-        if (dp > 0) {
-          const riwayat = [...(target.pembayaran?.riwayatBayar || [])];
-          riwayat.push({
-            id: crypto.randomUUID(),
-            jumlah: dp,
-            metode: dpMetode,
-            tgl: new Date().toISOString(),
-            catatan: "DP Item Tambahan",
-          });
-          target.pembayaran = {
-            dp: (target.pembayaran?.dp || 0) + dp,
-            metodeDp: target.pembayaran?.metodeDp || dpMetode,
-            tglDp: target.pembayaran?.tglDp || new Date().toISOString(),
-            riwayatBayar: riwayat,
-          };
-        }
+        const target = susunMergeTarget(mergeTarget, {
+          cart: c,
+          diskon: d,
+          dp,
+          dpMetode,
+          memberDipilih,
+          promoDipilih,
+          biayaAsli: kalkulasi.biaya,
+        });
 
         if (!(await updateTransactions([target])))
           return notify(
@@ -1073,64 +528,26 @@ export default function FormBookingBaru({ mode = "page", daftarAktif = [], katal
 
       const namaPelayan = (await getNamaInvoice()) || "-";
       const d = hitungDiskon(kalkulasi.biaya, undefined, undefined, Date.now());
-      const trxBaru = {
+      const trxBaru = susunTransaksiBooking({
         id: Date.now(),
-        no_invoice: await buatIDUnik(),
+        noInvoice: await buatIDUnik(),
         penyewa: pyw,
-        hp_penyewa: hp,
-        alamat_penyewa: alamat,
-        jaminan_sewa: jaminan,
-        waktu_ambil_rencana: ambilWaktu ? ambilWaktu.toISOString() : "",
-        waktu_kembali_rencana: kembaliWaktu ? kembaliWaktu.toISOString() : "",
-        durasi_teks: kalkulasi.durasi_teks,
-        items: JSON.parse(JSON.stringify(c.map((item) => item.custom
-          ? { ...item, idBarang: null, inventory_id: null, nama: item.ref.nama, harga: item.hargaSatuan, jenis: "custom", tarif: null, qty: 1, subtotal: item.hargaSatuan, ref: { nama: item.ref.nama, jenis: "custom" } }
-          : item))),
-        biaya: d.biayaAkhir,
-        denda: 0,
-        total_akhir: d.biayaAkhir,
-        diskon:
-          d.totalDiskon > 0
-            ? {
-                memberId:
-                  memberDipilih?.sumber === "member" ? memberDipilih.id : null,
-                memberNama:
-                  memberDipilih?.sumber === "member"
-                    ? memberDipilih.nama
-                    : null,
-                diskonMember: d.diskonMember,
-                memberPersen: d.persenEfektif,
-                memberSumber: d.sumberDiskon,
-                kodePromo: promoDipilih?.kode || null,
-                diskonPromo: d.diskonPromo,
-                totalDiskon: d.totalDiskon,
-                biayaAsli: kalkulasi.biaya,
-              }
-            : undefined,
-        status: "Booking",
-        riwayatDilayani: [
-          { aksi: "booking", nama: namaPelayan, tgl: new Date().toISOString() },
-        ],
-        dilayani_oleh: namaPelayan,
-        pembayaran:
-          dp > 0
-            ? {
-                dp,
-                metodeDp: dpMetode,
-                tglDp: new Date().toISOString(),
-                riwayatBayar: [
-                  {
-                    id: crypto.randomUUID(),
-                    jumlah: dp,
-                    metode: dpMetode,
-                    tgl: new Date().toISOString(),
-                    catatan: "DP Booking",
-                  },
-                ],
-              }
-            : undefined,
+        hp,
+        alamat,
+        jaminan,
+        ambilISO,
+        kembaliISO,
+        durasiTeks: kalkulasi.durasi_teks,
+        cart: c,
+        diskon: d,
+        memberDipilih,
+        promoDipilih,
+        dp,
+        dpMetode,
+        namaPelayan,
         printilan: buildPrintilanSnapshot(),
-      };
+        biayaAsli: kalkulasi.biaya,
+      });
 
       if (
         ambilWaktu &&
