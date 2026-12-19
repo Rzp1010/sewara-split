@@ -10,7 +10,8 @@ import {
 } from "@/features/booking/lib/stok";
 
 // Derivasi stok halaman booking: indeks S/N per periode + cache stok per item.
-export function useStokBooking({ inv, trx, ambilWaktu, kembaliWaktu }) {
+// `kecualiId` = id transaksi yang sedang diedit (stoknya tidak dihitung terpakai).
+export function useStokBooking({ inv, trx, ambilWaktu, kembaliWaktu, kecualiId }) {
   const indeks = useMemo(() => bangunIndeks(trx, inv), [trx, inv]);
 
   const mulaiISO = ambilWaktu ? new Date(ambilWaktu).toISOString() : "";
@@ -34,21 +35,21 @@ export function useStokBooking({ inv, trx, ambilWaktu, kembaliWaktu }) {
     const cache = {};
     inv.forEach((item) => {
       cache[item.id] = pakaiPeriode
-        ? hitungStokBebas(item, mulaiISO, selesaiISO)
+        ? hitungStokBebas(item, mulaiISO, selesaiISO, kecualiId)
         : getStok(item, inv);
     });
     return cache;
-  }, [inv, pakaiPeriode, mulaiISO, selesaiISO, hitungStokBebas]);
+  }, [inv, pakaiPeriode, mulaiISO, selesaiISO, hitungStokBebas, kecualiId]);
 
   const getCachedStock = useCallback(
     (item) => {
       if (!item || !item.id) return 0;
       if (stockCache[item.id] !== undefined) return stockCache[item.id];
       return pakaiPeriode
-        ? hitungStokBebas(item, mulaiISO, selesaiISO)
+        ? hitungStokBebas(item, mulaiISO, selesaiISO, kecualiId)
         : getStok(item, inv);
     },
-    [stockCache, pakaiPeriode, mulaiISO, selesaiISO, inv, hitungStokBebas],
+    [stockCache, pakaiPeriode, mulaiISO, selesaiISO, inv, hitungStokBebas, kecualiId],
   );
 
   const opsiKatalog = useMemo(() => {

@@ -5,8 +5,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
-import { getInventory, getInventoryByIds, updateInventory, getNamaInvoice, getPelangganSuggestions, getPromoCodes, validasiPromo, pakaiPromo } from "@/lib/db";
-import { getSetting, getSettingTenant } from "@/lib/settings";
+import { getInventory, getInventoryByIds, updateInventory, getNamaInvoice, validasiPromo, pakaiPromo } from "@/lib/db";
+import { getSetting } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, getLastDbError } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";
 import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";
@@ -22,7 +22,6 @@ import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
 import { getFITUR } from "@/lib/features";
 import InputHP from "@/components/ui/InputHP";
 import {
-  DEFAULT_JAMINAN,
   TANPA_JAMINAN,
   toggleJaminan,
   parseJaminan,
@@ -32,10 +31,12 @@ import {
   hitungStokIdx,
   snsRujukLainIdx,
   snsTerpakaiIdx,
-  snsBebasIdx,
 } from "@/features/booking/lib/stok";
 import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
 import { useJamOperasional } from "@/features/booking/hooks/useJamOperasional";
+import { useStokBooking } from "@/features/booking/hooks/useStokBooking";
+import { useMemberPromoData } from "@/features/booking/hooks/useMemberPromoData";
+import { useJaminanAksesoris } from "@/features/booking/hooks/useJaminanAksesoris";
 import { useNotify } from "@/components/NotificationProvider";
 import SearchableSelect from "@/components/SearchableSelect";
 import DateTimePicker from "@/components/DateTimePicker";
@@ -58,8 +59,8 @@ export default function ModalEditTransaksi({
   // Data pendukung: pakai kiriman halaman kalau ada, kalau tidak ambil sendiri.
   const [inv, setInv] = useState(invAwal || []);
   const [trxAll, setTrxAll] = useState(trxAwal || []);
-  const [daftarMember, setDaftarMember] = useState([]);
-  const [daftarPromo, setDaftarPromo] = useState([]);
+  const { daftarMember, daftarPromo, aturanDiskon } = useMemberPromoData();
+  const { printilanDaftar, printilanMode, daftarJaminan } = useJaminanAksesoris();
   const diskonCustomLama = Math.max(0, Number(trx.diskon?.diskonCustom) || 0);
   const diskonTersimpanAda = Number(trx.diskon?.totalDiskon) > 0;
   const customNilaiAwal = String(trx.diskon?.diskonCustomNilai ?? diskonCustomLama);
@@ -73,14 +74,6 @@ export default function ModalEditTransaksi({
   const [diskonCustomTipe, setDiskonCustomTipe] = useState(trx.diskon?.diskonCustomTipe || "Rp");
   const [pilihSatu, setPilihSatu] = useState(trx.diskon?.pilihSatu || (trx.diskon?.diskonPromo > 0 ? "promo" : "member"));
   const [diskonCustomDirty, setDiskonCustomDirty] = useState(false);
-  const [aturanDiskon, setAturanDiskon] = useState({
-    stack: "terbesar",
-    maksPersen: 100,
-    minTransaksi: 0,
-  });
-  const [printilanDaftar, setPrintilanDaftar] = useState([]);
-  const [printilanMode, setPrintilanMode] = useState("dicentang");
-  const [daftarJaminan, setDaftarJaminan] = useState(DEFAULT_JAMINAN);
 
   // Nilai awal dibangun dari transaksi yang sedang dibuka.
   const [editForm, setEditForm] = useState(() => ({
@@ -161,36 +154,13 @@ export default function ModalEditTransaksi({
     let aktif = true;
     (async () => {
       try {
-        const [iv, tx, members, promos, stack, maks, min, pl, mode, dj] =
-          await Promise.all([
-            invAwal?.length ? invAwal : getInventory(),
-            trxAwal?.length ? trxAwal : getTransactionsAktif(),
-            getPelangganSuggestions(),
-            getPromoCodes(),
-            getSettingTenant("diskon_stack", "terbesar"),
-            getSettingTenant("diskon_maks_persen", 100),
-            getSettingTenant("promo_min_transaksi", 0),
-            getSettingTenant("printilan_daftar", []),
-            getSettingTenant("printilan_invoice_mode", "dicentang"),
-            getSettingTenant("daftar_jaminan", DEFAULT_JAMINAN),
-          ]);
+        const [iv, tx] = await Promise.all([
+          invAwal?.length ? invAwal : getInventory(),
+          trxAwal?.length ? trxAwal : getTransactionsAktif(),
+        ]);
         if (!aktif) return;
         setInv(iv || []);
         setTrxAll(tx || []);
-        setDaftarMember(members || []);
-        setDaftarPromo(promos || []);
-        setAturanDiskon({
-          stack,
-          maksPersen: Number(maks) || 0,
-          minTransaksi: Number(min) || 0,
-        });
-        setPrintilanDaftar(Array.isArray(pl) ? pl : []);
-        setPrintilanMode(mode || "dicentang");
-        const dasar = Array.isArray(dj) && dj.length ? dj : DEFAULT_JAMINAN;
-        // "Tanpa Jaminan" selalu tersedia, walau tenant menyesuaikan daftar.
-        setDaftarJaminan(
-          dasar.includes(TANPA_JAMINAN) ? dasar : [...dasar, TANPA_JAMINAN],
-        );
       } catch {
         /* data pendukung opsional: modal tetap bisa dibuka */
       }
@@ -200,11 +170,19 @@ export default function ModalEditTransaksi({
     };
   }, [invAwal, trxAwal]);
 
-  const indeks = useMemo(() => bangunIndeks(trxAll, inv), [trxAll, inv]);
-
-  function snsBebasCepat(idBarang, mulaiISO, selesaiISO, kecualiId) {
-    return snsBebasIdx(indeks, idBarang, mulaiISO, selesaiISO, kecualiId);
-  }
+  const {
+    indeks,
+    mulaiISO,
+    selesaiISO,
+    snsBebasCepat,
+    opsiKatalog: opsiEdit,
+  } = useStokBooking({
+    inv,
+    trx: trxAll,
+    ambilWaktu: editForm.waktu_ambil_rencana,
+    kembaliWaktu: editForm.waktu_kembali_rencana,
+    kecualiId: trx?.id,
+  });
 
   async function terapkanPromoEdit() {
     const kode = kodePromoInput.trim().toUpperCase();
@@ -248,58 +226,6 @@ export default function ModalEditTransaksi({
       custom: String(custom || "").trim(),
     };
   }
-
-  const opsiEdit = useMemo(() => {
-    const mulaiE = editForm.waktu_ambil_rencana
-      ? new Date(editForm.waktu_ambil_rencana).toISOString()
-      : "";
-    const selesaiE = editForm.waktu_kembali_rencana
-      ? new Date(editForm.waktu_kembali_rencana).toISOString()
-      : "";
-    const pakaiPeriodeE = Boolean(mulaiE && selesaiE);
-    const opts = [];
-    const stockCacheEdit = new Map(
-      inv.map((item) => [
-        item.id,
-        pakaiPeriodeE
-          ? hitungStokIdx(indeks, item, mulaiE, selesaiE, trx?.id)
-          : getStok(item, inv),
-      ]),
-    );
-    const getEditStock = (item) => stockCacheEdit.get(item.id) ?? 0;
-    ["satuan", "bundling"].forEach((jenis) => {
-      const label = jenis === "satuan" ? "Alat Satuan" : "Paket Bundling";
-      const items = inv.filter((i) => i.jenis === jenis);
-      const tersedia = items.filter((i) => getEditStock(i) > 0);
-      const habis = items.filter((i) => getEditStock(i) < 1);
-      tersedia.forEach((item) => {
-        opts.push({
-          value: String(item.id),
-          label: item.nama,
-          badge: `Stok ${getEditStock(item)}`,
-          tag: (item.tag || "").trim(),
-          group: `${label} · ${(item.tag || "").trim() || "Tanpa Tag"}`,
-        });
-      });
-      habis.forEach((item) => {
-        opts.push({
-          value: String(item.id),
-          label: item.nama,
-          badge: "Habis",
-          tag: (item.tag || "").trim(),
-          group: `${label} · ${(item.tag || "").trim() || "Tanpa Tag"}`,
-          disabled: true,
-        });
-      });
-    });
-    return opts;
-  }, [
-    inv,
-    indeks,
-    editForm.waktu_ambil_rencana,
-    editForm.waktu_kembali_rencana,
-    trx.id,
-  ]);
 
   function tambahEditItem() {
     if (!editSelectedId) return notify("Pilih barang dulu!", "error");
@@ -423,15 +349,9 @@ export default function ModalEditTransaksi({
       const snInEdit = editItems
         .filter((x) => x.idBarang == v)
         .flatMap((x) => x.sn.split(", "));
-      const mulaiISO = editForm.waktu_ambil_rencana
-        ? new Date(editForm.waktu_ambil_rencana).toISOString()
-        : "";
-      const selesaiISO = editForm.waktu_kembali_rencana
-        ? new Date(editForm.waktu_kembali_rencana).toISOString()
-        : "";
       const snBebas =
         mulaiISO && selesaiISO
-          ? snsBebasIdx(indeks, item.id, mulaiISO, selesaiISO, trx.id)
+          ? snsBebasCepat(item.id, mulaiISO, selesaiISO, trx.id)
           : [...(item.sns || [])];
       const snAvail = snBebas.filter(
         (s) => !snInEdit.includes(s) && kondisiUnit(item, s) !== "maintenance",
