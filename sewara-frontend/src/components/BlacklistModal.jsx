@@ -5,7 +5,7 @@ import { tambahBlacklist, ubahBlacklist, uploadBlacklistFoto } from "@/lib/db";
 import { useNotify } from "@/components/NotificationProvider";
 import { FOTO_SLOTS, SlotJaminan } from "@/components/DokumenJaminan";
 import { Button, Modal } from "@/components/ui";
-import { hpNormal } from "@/lib/utils";
+import { hpNormal } from "@/lib/penyewa";
 import InputHP from "@/components/ui/InputHP";
 
 const EMPTY = { nama: "", hp: "", alamat: "", alasan: "" };

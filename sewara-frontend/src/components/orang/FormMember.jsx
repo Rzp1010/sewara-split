@@ -5,7 +5,7 @@ import { Button, Modal } from "@/components/ui";
 import { useNotify } from "@/components/NotificationProvider";
 import DokumenJaminan from "@/components/DokumenJaminan";
 import { getMemberTemplates, simpanMember, uploadDokumenMember, urlDokumenMember } from "@/lib/db";
-import { hpNormal } from "@/lib/utils";
+import { hpNormal } from "@/lib/penyewa";
 import InputHP from "@/components/ui/InputHP";
 
 const EMPTY = { nama: "", hp: "", email: "", alamat: "", catatan: "", tipe_id: "", foto_jaminan: [] };

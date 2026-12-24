@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { formatRupiah, formatTanggal } from "@/lib/utils";
+import { formatRupiah, formatTanggal } from "@/lib/format";
 
 export default function ModalPerpanjang({ data, onClose, onConfirm }) {
   const [langkah, setLangkah] = useState(1);

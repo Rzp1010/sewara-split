@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { hpNormal } from "@/lib/utils";
+import { hpNormal } from "@/lib/penyewa";
 
 function formatHp(value) {
   const digit = hpNormal(value);

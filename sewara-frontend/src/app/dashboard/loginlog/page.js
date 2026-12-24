@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getLoginLogs } from "@/lib/db";
 import { api } from "@/lib/api-client";
-import { formatTanggal } from "@/lib/utils";
+import { formatTanggal } from "@/lib/format";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import { Button } from "@/components/ui";
 

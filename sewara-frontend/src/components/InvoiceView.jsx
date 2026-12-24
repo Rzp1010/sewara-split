@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useNotify } from "@/components/NotificationProvider";
 import { getSetting } from "@/lib/settings";
 import { createPortal } from "react-dom";
-import { hitungPembayaran } from "@/lib/utils";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 import InvoiceBody from "@/components/InvoiceBody";
 import { FOOTER_DEFAULT } from "@/components/invoiceFields";
 

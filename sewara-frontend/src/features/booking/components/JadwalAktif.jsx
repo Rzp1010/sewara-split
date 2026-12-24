@@ -1,6 +1,7 @@
 "use client";
 
-import { formatTanggal, hitungPembayaran } from "@/lib/utils";
+import { formatTanggal } from "@/lib/format";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 import PencarianAdaptif from "@/components/ui/PencarianAdaptif";
 import {
   kelasStatusBooking,

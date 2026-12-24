@@ -3,7 +3,7 @@ import {
   TOLERANSI_AMBIL_MENIT,
   hitungDurasi,
   hitungSubtotal,
-} from "@/lib/utils";
+} from "./hitung";
 
 // Deadline kembali ikut jam ambil hanya di luar toleransi 30 menit, dan hanya
 // untuk arah yang diizinkan setelan tenant: `aturan_ambil_cepat` (ambil lebih

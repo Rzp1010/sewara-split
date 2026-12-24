@@ -8,7 +8,7 @@ const gratis = hitungDiskonMurni(250000, {
 });
 assert.equal(gratis.biayaAkhir, 0);
 assert.equal(gratis.totalDiskon, 250000);
-const utils = await readFile(new URL("../src/lib/utils.js", import.meta.url), "utf8");
+const utils = await readFile(new URL("../src/features/transactions/lib/hitung.js", import.meta.url), "utf8");
 assert.match(utils, /if \(total <= 0 \|\| dibayar >= total\) status = "Lunas";/);
 assert.match(utils, /label: total <= 0 \? "Gratis" : status/);
 

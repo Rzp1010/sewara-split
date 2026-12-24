@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button, FormField, Modal } from "@/components/ui";
 import { useNotify } from "@/components/NotificationProvider";
 import { upsertPelanggan } from "@/lib/db";
-import { hpNormal } from "@/lib/utils";
+import { hpNormal } from "@/lib/penyewa";
 import InputHP from "@/components/ui/InputHP";
 
 const KOSONG = { nama: "", hp: "", email: "", alamat: "" };

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { hitungPembayaran } from "@/lib/utils";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 import { formatJam } from "@/features/status/lib/tampilan";
 import { kurangTrx } from "@/features/status/lib/transaksi";
 

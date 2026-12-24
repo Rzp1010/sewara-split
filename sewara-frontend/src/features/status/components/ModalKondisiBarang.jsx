@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { opsiKondisi } from "@/lib/utils";
+import { opsiKondisi } from "@/features/transactions/lib/kondisi";
 import { inisialSN, ringkasKondisi } from "@/features/status/lib/tampilan";
 import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY, labelKondisi } from "@/features/status/lib/constants";
 

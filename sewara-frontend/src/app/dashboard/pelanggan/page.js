@@ -9,7 +9,8 @@ import {
   hapusMember,
   hapusBlacklist,
 } from "@/lib/db";
-import { hpNormal, samaOrangnya, terBlacklist, unduhCSV } from "@/lib/utils";
+import { hpNormal, samaOrangnya, terBlacklist } from "@/lib/penyewa";
+import { unduhCSV } from "@/lib/csv";
 import { ErrorState, LoadingSpinner } from "@/components/ui";
 import { useNotify } from "@/components/NotificationProvider";
 import TabelOrang from "@/components/orang/TabelOrang";

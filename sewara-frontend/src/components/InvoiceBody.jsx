@@ -2,7 +2,7 @@
 
 import { getSetting } from "@/lib/settings";
 import { API_BASE } from "@/lib/api-client";
-import { formatTanggal, formatJaminan } from "@/lib/utils";
+import { formatTanggal, formatJaminan } from "@/lib/format";
 import {
   BarisInfo,
   TabelItem,

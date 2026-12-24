@@ -10,7 +10,7 @@ import {
   FIELD_LABELS,
   DEFAULT_LAYOUT,
 } from "@/components/invoiceFields";
-import { hitungPembayaran } from "@/lib/utils";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 
 /* Contoh statis untuk live preview. */
 const CONTOH_STATIS = {

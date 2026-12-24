@@ -1,7 +1,8 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { formatRupiah, hitungPembayaran, formatAngkaInput } from "@/lib/utils";
+import { formatRupiah, formatAngkaInput } from "@/lib/format";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 import BuktiDropzone from "@/components/BuktiDropzone";
 import { BTN_PORTAL, BTN_GHOST, BTN_PRIMARY } from "@/features/status/lib/constants";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
 import { getFITUR } from "@/lib/features";
 
 export default function BagianDiskon({

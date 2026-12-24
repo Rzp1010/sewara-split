@@ -8,13 +8,9 @@ import { getStok } from "@/features/inventory/lib/stok";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 
-import {
-  formatRupiah,
-  unduhCSV,
-  kondisiUnit,
-  catatanUnit,
-  opsiKondisi,
-} from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
+import { unduhCSV } from "@/lib/csv";
+import { kondisiUnit, catatanUnit, opsiKondisi } from "@/features/transactions/lib/kondisi";
 import { api } from "@/lib/api-client";
 import { useNotify } from "@/components/NotificationProvider";
 import { Button } from "@/components/ui";

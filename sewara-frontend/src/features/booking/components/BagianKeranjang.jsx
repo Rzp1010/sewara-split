@@ -2,7 +2,8 @@
 
 import SearchableSelect from "@/components/SearchableSelect";
 import { Modal } from "@/components/ui/Modal";
-import { formatRupiah, kondisiUnit, catatanUnit } from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
+import { kondisiUnit, catatanUnit } from "@/features/transactions/lib/kondisi";
 
 export default function BagianKeranjang({
   opsiKatalog,

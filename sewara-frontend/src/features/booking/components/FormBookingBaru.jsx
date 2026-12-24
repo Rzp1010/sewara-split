@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { getInventory } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
 
-import { formatAngkaInput, hpNormal } from "@/lib/utils";
+import { formatAngkaInput } from "@/lib/format";
+import { hpNormal } from "@/lib/penyewa";
 import { getFITUR } from "@/lib/features";
 import BuktiDropzone from "@/components/BuktiDropzone";
 import LoadingOverlay from "@/components/LoadingOverlay";

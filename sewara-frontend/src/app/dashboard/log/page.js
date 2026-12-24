@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getLogsTerbaru } from "@/lib/db";
-import { formatTanggal } from "@/lib/utils";
+import { formatTanggal } from "@/lib/format";
 import { Button, EmptyState } from "@/components/ui";
 import ErrorMuat from "@/components/ErrorMuat";
 

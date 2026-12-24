@@ -1,4 +1,4 @@
-import { formatRupiah, formatTanggal, formatJaminan } from "@/lib/utils";
+import { formatRupiah, formatTanggal, formatJaminan } from "@/lib/format";
 
 export const FOOTER_DEFAULT =
   "Terima kasih. Harap kembalikan barang lengkap sesuai Nomor Seri tertera untuk mengambil jaminan.";

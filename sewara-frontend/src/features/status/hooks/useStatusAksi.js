@@ -11,14 +11,9 @@ import {
   kembalikanTransaksi,
   uploadBuktiBayar,
 } from "@/features/transactions/api";
-import {
-  formatRupiah,
-  formatTanggal,
-  hitungDurasi,
-  hitungPembayaran,
-  kondisiUnit,
-  catatanUnit,
-} from "@/lib/utils";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { hitungDurasi, hitungPembayaran } from "@/features/transactions/lib/hitung";
+import { kondisiUnit, catatanUnit } from "@/features/transactions/lib/kondisi";
 import {
   geserWaktuKembaliRencana,
   hitungUsulanPerpanjangan,

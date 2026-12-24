@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatRupiah, formatTanggal, hitungPembayaran, formatJaminan, kondisiUnit } from "@/lib/utils";
+import { formatRupiah, formatTanggal, formatJaminan } from "@/lib/format";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
+import { kondisiUnit } from "@/features/transactions/lib/kondisi";
 import { getInventory } from "@/lib/db";
 import { ROLE_OWNER, ROLE_SUPERADMIN } from "@/lib/role";
 import { statusBadge } from "@/features/status/lib/tampilan";

@@ -11,14 +11,10 @@ import { getSetting } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, getLastDbError } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";
 import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";
-import {
-  hitungDurasi,
-  hitungSubtotal,
-  formatRupiah,
-  kondisiUnit,
-  catatanUnit,
-  hpNormal,
-} from "@/lib/utils";
+import { hitungDurasi, hitungSubtotal } from "@/features/transactions/lib/hitung";
+import { formatRupiah } from "@/lib/format";
+import { kondisiUnit, catatanUnit } from "@/features/transactions/lib/kondisi";
+import { hpNormal } from "@/lib/penyewa";
 import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
 import { getFITUR } from "@/lib/features";
 import InputHP from "@/components/ui/InputHP";

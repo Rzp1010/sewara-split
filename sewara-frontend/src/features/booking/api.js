@@ -8,7 +8,7 @@
 
 import { api } from "@/lib/api-client";
 import { kirimEventData } from "@/lib/data-events";
-import { samaOrangnya } from "@/lib/utils";
+import { samaOrangnya } from "@/lib/penyewa";
 import { getMembers } from "@/lib/db";
 import { getTransactionsLaporan } from "@/features/transactions/api";
 

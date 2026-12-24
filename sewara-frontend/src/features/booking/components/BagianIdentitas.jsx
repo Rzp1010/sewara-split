@@ -3,7 +3,7 @@
 import InputHP from "@/components/ui/InputHP";
 import PanelJaminan from "@/features/booking/components/PanelJaminan";
 import { toggleJaminan } from "@/features/booking/lib/jaminan";
-import { terBlacklist } from "@/lib/utils";
+import { terBlacklist } from "@/lib/penyewa";
 import { getFITUR } from "@/lib/features";
 
 export default function BagianIdentitas({

@@ -4,7 +4,8 @@ import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { getSetting, setSetting } from "@/lib/settings";
 import { getTransactionsRangeRingkas } from "@/features/transactions/api";
 import { createPortal } from "react-dom";
-import { formatRupiah, hitungPembayaran } from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
+import { hitungPembayaran } from "@/features/transactions/lib/hitung";
 import ErrorMuat from "@/components/ErrorMuat";
 
 const bulanNama = [

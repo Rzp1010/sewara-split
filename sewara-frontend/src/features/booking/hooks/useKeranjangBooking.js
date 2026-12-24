@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getStok } from "@/features/inventory/lib/stok";
 import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";
-import { hitungDurasi, hitungSubtotal, kondisiUnit, catatanUnit } from "@/lib/utils";
+import { hitungDurasi, hitungSubtotal } from "@/features/transactions/lib/hitung";
+import { kondisiUnit, catatanUnit } from "@/features/transactions/lib/kondisi";
 import { snsBebasIdx } from "@/features/booking/lib/stok";
 
 // Keranjang booking: item, kalkulasi harga, pilih katalog/S-N, kunci S/N.

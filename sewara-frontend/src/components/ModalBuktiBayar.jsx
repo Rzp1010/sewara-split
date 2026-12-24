@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { urlBuktiBayar } from "@/features/transactions/api";
-import { formatTanggal } from "@/lib/utils";
+import { formatTanggal } from "@/lib/format";
 
 // Thumbnail 40px: url proxy langsung dari path.
 function ThumbBukti({ path, onOpen }) {

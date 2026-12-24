@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
 import { useNotify } from "@/components/NotificationProvider";
 import { getMemberTemplates, simpanMember } from "@/lib/db";
-import { hpNormal } from "@/lib/utils";
+import { hpNormal } from "@/lib/penyewa";
 
 export default function ModalJadikanMember({ orang, onClose, onDone }) {
   const { notify } = useNotify();

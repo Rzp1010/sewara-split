@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { getAturanDpHangus, hitungDpHangus } from "@/features/transactions/lib/dp";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
 
 /**
  * Modal konfirmasi pembatalan booking + DP Hangus.
