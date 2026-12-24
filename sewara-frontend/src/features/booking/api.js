@@ -27,20 +27,12 @@ export async function cekBlacklist(nama, hp) {
   }
 }
 
-/** Error request saran terakhir; getter dipakai halaman pelanggan tanpa mengubah bentuk hasil. */
-let pelangganSuggestionsGagal = false;
-export function getPelangganSuggestionsGagalTerakhir() {
-  return pelangganSuggestionsGagal;
-}
-
 /** Saran pelanggan: member + riwayat transaksi. */
 export async function getPelangganSuggestions() {
-  pelangganSuggestionsGagal = false;
   try {
     const [members, transactions] = await Promise.all([
       getMembers(),
       getTransactionsLaporan().catch((e) => {
-        pelangganSuggestionsGagal = true;
         console.error('getPelangganSuggestions transactions error:', e.message);
         return [];
       }),
@@ -78,7 +70,6 @@ export async function getPelangganSuggestions() {
     }
     return [...history, ...memberSuggestions];
   } catch (e) {
-    pelangganSuggestionsGagal = true;
     console.error('getPelangganSuggestions error:', e.message);
     return [];
   }
