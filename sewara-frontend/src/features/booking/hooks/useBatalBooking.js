@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import {
-  getInventoryByIds,
   updateInventory,
   tambahLogs,
   getNamaInvoice,
 } from "@/lib/db";
+import { getInventoryByIds } from "@/features/booking/api";
 import {
   getTransactionsAktif,
   updateTransactions,

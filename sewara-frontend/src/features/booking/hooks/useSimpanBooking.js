@@ -1,6 +1,7 @@
 "use client";
 
-import { getInventoryByIds, updateInventory, pakaiPromo, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { updateInventory, tambahLogs, getNamaInvoice } from "@/lib/db";
+import { getInventoryByIds, pakaiPromo } from "@/features/booking/api";
 import { getSetting } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, tambahTransactions, getLastDbError, buatIDUnik, uploadBuktiBayar } from "@/features/transactions/api";
 import { bebasJumlahPerPeriode } from "@/features/inventory/lib/sn";

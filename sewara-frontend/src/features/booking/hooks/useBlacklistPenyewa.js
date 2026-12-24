@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useDebounce } from "use-debounce";
-import { cekBlacklist, getBlacklist } from "@/lib/db";
+import { getBlacklist } from "@/lib/db";
+import { cekBlacklist } from "@/features/booking/api";
 
 // Notifikasi blacklist penyewa (pasangan nama+HP) + daftar blacklist untuk badge saran.
 export function useBlacklistPenyewa({ namaPenyewa, hp_penyewa }) {

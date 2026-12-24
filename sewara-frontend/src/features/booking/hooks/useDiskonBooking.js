@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { validasiPromo } from "@/lib/db";
+import { validasiPromo } from "@/features/booking/api";
 import { getFITUR } from "@/lib/features";
 import { hitungDiskonMurni } from "@/features/booking/lib/diskon";
 import { promoSudahKadaluarsa } from "@/features/booking/lib/kadaluarsa";

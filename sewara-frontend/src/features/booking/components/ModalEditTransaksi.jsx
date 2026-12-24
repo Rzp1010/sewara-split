@@ -5,7 +5,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
-import { getInventory, getInventoryByIds, updateInventory, getNamaInvoice, validasiPromo, pakaiPromo } from "@/lib/db";
+import { getInventory, updateInventory, getNamaInvoice } from "@/lib/db";
+import { getInventoryByIds, validasiPromo, pakaiPromo } from "@/features/booking/api";
 import { getSetting } from "@/lib/settings";
 import { getTransactionsAktif, updateTransactions, getLastDbError } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";

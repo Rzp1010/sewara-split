@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { getSettingTenant } from "@/lib/settings";
 import { getFITUR } from "@/lib/features";
-import { getPelangganSuggestions, getPromoCodes } from "@/lib/db";
+import { getPromoCodes } from "@/lib/db";
+import { getPelangganSuggestions } from "@/features/booking/api";
 
 // Sumber data diskon booking: daftar member/promo + aturan diskon tenant.
 export function useMemberPromoData() {
