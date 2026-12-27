@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useDebounce } from "use-debounce";
 import { getInventory, updateInventory, hapusInventory } from "@/lib/db";
-import { getTransactionsAktif, getLastDbError } from "@/features/transactions/api";
+import { getTransactionsAktif } from "@/features/transactions/api";
 import { getStok } from "@/features/inventory/lib/stok";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -13,7 +13,6 @@ import { unduhCSV } from "@/lib/csv";
 import { kondisiUnit, catatanUnit, opsiKondisi } from "@/features/transactions/lib/kondisi";
 import { api } from "@/lib/api-client";
 import { useNotify } from "@/components/NotificationProvider";
-import { Button } from "@/components/ui";
 import SearchableSelect from "@/components/SearchableSelect";
 import LoadingOverlay from "@/components/LoadingOverlay";
 import ErrorMuat from "@/components/ErrorMuat";
@@ -128,6 +127,21 @@ export default function InventarisPage() {
     });
     return map;
   }, [trxAktif]);
+
+  // Semua S/N milik tenant: rak + yang sedang dipegang transaksi aktif.
+  const semuaSNSet = (inv) => {
+    const set = new Set(
+      inv
+        .filter((i) => i.jenis === "satuan")
+        .flatMap((i) => i.sns || []),
+    );
+    heldMap.forEach((sns) =>
+      sns.forEach((s) => {
+        if (s) set.add(s);
+      }),
+    );
+    return set;
+  };
 
   // Total kepemilikan = rak + yang dipegang transaksi aktif (unit distinct).
   const totalDimiliki = (item, inv) => {
@@ -349,10 +363,8 @@ export default function InventarisPage() {
       if (new Set(sns).size !== sns.length)
         return notify("Ada Nomor Seri kembar!", "error");
 
-      const semuaSN = semuaInv
-        .filter((i) => i.jenis === "satuan")
-        .flatMap((i) => i.sns);
-      const dup = sns.find((s) => semuaSN.includes(s));
+      const semuaSN = semuaSNSet(semuaInv);
+      const dup = sns.find((s) => semuaSN.has(s));
       if (dup) return notify(`S/N [${dup}] sudah ada di database!`, "error");
 
       const existing = semuaInv.find(
@@ -546,11 +558,8 @@ export default function InventarisPage() {
           .split(",")
           .map((s) => s.trim().toUpperCase())
           .filter((s) => s !== "");
-        const semuaInv = await getInventory();
-        const semuaSN = semuaInv
-          .filter((i) => i.jenis === "satuan")
-          .flatMap((i) => i.sns);
-        const dup = snsBaru.find((s) => semuaSN.includes(s));
+        const semuaSN = semuaSNSet(inv);
+        const dup = snsBaru.find((s) => semuaSN.has(s));
         if (dup)
           return notify(`Gagal! S/N [${dup}] sudah ada di database!`, "error");
         item.sns = [...(item.sns || []), ...snsBaru];
@@ -567,13 +576,9 @@ export default function InventarisPage() {
         qty: parseInt(k.qty, 10),
       }));
     }
-    if (!(await updateInventory([item]))) {
-      // updateInventory laporError -> event dataError; NotificationProvider sudah
-      // menampilkan pesan server (mis. PAKET_IN_USE) persis. Jangan timpa dgn generik.
-      const pesanServer = getLastDbError();
-      if (pesanServer) return notify(pesanServer, "error");
-      return;
-    }
+    // updateInventory laporError -> event dataError; NotificationProvider sudah
+    // menampilkan pesan server (mis. PAKET_IN_USE) persis. Jangan timpa dgn generik.
+    if (!(await updateInventory([item]))) return;
     // Nama barang disimpan sebagai salinan di komponen paket; samakan supaya
     // label paket tidak tertinggal typo lama. Isi paket (idBarang+qty) tidak
     // berubah, jadi guard PAKET_IN_USE tidak aktif.
@@ -657,9 +662,7 @@ export default function InventarisPage() {
         const baris = e.target.result.split("\n");
         const delim = deteksiDelimCSV(baris.find((l) => l.trim()) || "");
         const inv = await getInventory();
-        const semuaSN = inv
-          .filter((i) => i.jenis === "satuan")
-          .flatMap((i) => i.sns);
+        const semuaSN = semuaSNSet(inv);
         const rows = [];
         const drop = { format: 0, snKosong: 0, bundling: 0 };
 
@@ -749,7 +752,7 @@ export default function InventarisPage() {
         }
 
         const dupSNs = rows.flatMap((r) =>
-          r.sns.filter((s) => semuaSN.includes(s)),
+          r.sns.filter((s) => semuaSN.has(s)),
         );
         const uniqueDups = [...new Set(dupSNs)];
         let dupAction = null;
@@ -757,7 +760,7 @@ export default function InventarisPage() {
         if (uniqueDups.length > 0) {
           const detailData = rows
             .map((r) => {
-              const dupSNs = r.sns.filter((s) => semuaSN.includes(s));
+              const dupSNs = r.sns.filter((s) => semuaSN.has(s));
               if (dupSNs.length === 0) return null;
               const existingItem = inv.find(
                 (x) =>
@@ -780,7 +783,7 @@ export default function InventarisPage() {
 
           if (firstChoice === "skip") {
             rows.forEach((r) => {
-              r.sns = r.sns.filter((s) => !semuaSN.includes(s));
+              r.sns = r.sns.filter((s) => !semuaSN.has(s));
             });
           }
         }
@@ -1690,7 +1693,6 @@ export default function InventarisPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        dupModal.resolve("detail");
                         setDupModal({ ...dupModal, stage: "detail" });
                       }}
                       className="inline-flex items-center justify-center rounded-lg px-4 py-2 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 bg-blue-600 text-white hover:bg-blue-700"

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { getBlacklist } from "@/lib/db";
-import { getTransactionsRingkas, getTransactionById, eksporBuktiBayar } from "@/features/transactions/api";
+import { getTransactionsLaporan, getTransactionById, eksporBuktiBayar } from "@/features/transactions/api";
 import dynamic from "next/dynamic";
 import { formatRupiah } from "@/lib/format";
 import { terBlacklist } from "@/lib/penyewa";
@@ -68,7 +68,8 @@ function RiwayatPageInner() {
     setLoading(true);
     setGagal(false);
     try {
-      const t = await getTransactionsRingkas();
+      // Preset laporan memuat hp_penyewa (preset ringkas tidak) untuk badge blacklist.
+      const t = await getTransactionsLaporan();
       setTrx(t);
       setHalaman(1);
     } catch {
@@ -87,8 +88,6 @@ function RiwayatPageInner() {
     return () => window.removeEventListener("dataChanged", muat);
   }, [muat]);
 
-  const [cetakId, setCetakId] = useState(null);
-
   const jmlHalaman = Math.max(1, Math.ceil(trx.length / perHalaman));
   const halamanAman = Math.min(halaman, jmlHalaman);
   const trxHal = trx.slice(
@@ -97,7 +96,6 @@ function RiwayatPageInner() {
   );
 
   function bukaCetak(id) {
-    setCetakId(id);
     (async () => {
       const penuh = await getTransactionById(id);
       if (penuh) setDataCetak(penuh);
@@ -312,10 +310,7 @@ function RiwayatPageInner() {
       {dataCetak && (
         <InvoiceView
           data={dataCetak}
-          onClose={() => {
-            setCetakId(null);
-            setDataCetak(null);
-          }}
+          onClose={() => setDataCetak(null)}
         />
       )}
 

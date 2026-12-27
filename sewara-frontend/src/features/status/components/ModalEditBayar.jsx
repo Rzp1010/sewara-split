@@ -95,9 +95,6 @@ export default function ModalEditBayar({ trx, entri, onClose, onSimpan }) {
                         </button>
                       </p>
                     )}
-                    {!hapusBukti && !buktiLama && entri.bukti && (
-                      <p className="text-xs text-[var(--text-secondary)] mb-2">Memuat pratinjau...</p>
-                    )}
                     <BuktiDropzone
                       value={buktiBaru}
                       onChange={(f) => {

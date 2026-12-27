@@ -17,7 +17,7 @@ function snsItemDalamTrx(item, idBarang) {
   return [];
 }
 
-export function periodeOverlap(mulaiA, selesaiA, mulaiB, selesaiB) {
+function periodeOverlap(mulaiA, selesaiA, mulaiB, selesaiB) {
   const ma = mulaiA ? new Date(mulaiA).getTime() : -Infinity;
   const sa = selesaiA ? new Date(selesaiA).getTime() : Infinity;
   const mb = mulaiB ? new Date(mulaiB).getTime() : -Infinity;
@@ -31,7 +31,7 @@ function trxAktif(trxAll) {
   );
 }
 
-export function snsDimiliki(invData, trxAll, idBarang) {
+function snsDimiliki(invData, trxAll, idBarang) {
   const invItem = (invData || []).find((i) => i.id == idBarang);
   const set = new Set(invItem?.sns || []);
   trxAktif(trxAll).forEach((t) => {
@@ -40,43 +40,6 @@ export function snsDimiliki(invData, trxAll, idBarang) {
     );
   });
   return [...set];
-}
-
-export function snsTerpakaiPerPeriode(
-  trxAll,
-  idBarang,
-  mulaiISO,
-  selesaiISO,
-  kecualiId,
-) {
-  const set = new Set();
-  trxAktif(trxAll).forEach((t) => {
-    if (t.id === kecualiId) return;
-    if (
-      !periodeOverlap(
-        mulaiISO,
-        selesaiISO,
-        t.waktu_ambil_rencana,
-        t.waktu_kembali_rencana,
-      )
-    )
-      return;
-    (t.items || []).forEach((item) =>
-      snsItemDalamTrx(item, idBarang).forEach((s) => set.add(s)),
-    );
-  });
-  return [...set];
-}
-
-export function snsDirujukLainnya(trxAll, kecualiId, idBarang) {
-  const set = new Set();
-  trxAktif(trxAll).forEach((t) => {
-    if (t.id === kecualiId) return;
-    (t.items || []).forEach((item) =>
-      snsItemDalamTrx(item, idBarang).forEach((s) => set.add(s)),
-    );
-  });
-  return set;
 }
 
 export function snsBebasPerPeriode(
@@ -110,42 +73,6 @@ export function snsBebasPerPeriode(
     );
   });
   return [...owned];
-}
-
-export function stokBebasPerPeriode(
-  invData,
-  trxAll,
-  item,
-  mulaiISO,
-  selesaiISO,
-  kecualiId,
-) {
-  if (item.jenis === "satuan")
-    return snsBebasPerPeriode(
-      invData,
-      trxAll,
-      item.id,
-      mulaiISO,
-      selesaiISO,
-      kecualiId,
-    ).length;
-  if (item.jenis === "bundling") {
-    if (!item.komponen || item.komponen.length === 0) return 0;
-    return Math.min(
-      ...item.komponen.map((k) => {
-        const bebas = snsBebasPerPeriode(
-          invData,
-          trxAll,
-          k.idBarang,
-          mulaiISO,
-          selesaiISO,
-          kecualiId,
-        );
-        return Math.floor(bebas.length / k.qty);
-      }),
-    );
-  }
-  return 0;
 }
 
 function bebanItemQty(item) {

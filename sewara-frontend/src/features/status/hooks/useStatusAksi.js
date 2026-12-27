@@ -198,23 +198,22 @@ export function useStatusAksi({
         "Gagal menyimpan status Disewa. Silakan coba lagi.",
         "error",
       );
-    if (
-      !(await tambahLogs([
-        buatLog(
-          "Keluar (Disewa)",
-          detailSnOut.join(", "),
-          "-",
-          trx.waktu_ambil_aktual,
-          namaPelayan,
-          `${trx.penyewa} • ${trx.no_invoice}`,
-        ),
-      ]))
-    )
+    const logOk = await tambahLogs([
+      buatLog(
+        "Keluar (Disewa)",
+        detailSnOut.join(", "),
+        "-",
+        trx.waktu_ambil_aktual,
+        namaPelayan,
+        `${trx.penyewa} • ${trx.no_invoice}`,
+      ),
+    ]);
+    setRefresh((r) => r + 1);
+    if (!logOk)
       return notify(
         "Status Disewa tersimpan, tapi gagal mencatat log.",
         "error",
       );
-    setRefresh((r) => r + 1);
     if (hitungPembayaran(trx).status !== "Lunas") bukaBayar(trx);
   }
 
@@ -461,51 +460,50 @@ export function useStatusAksi({
     if (!updated)
       return notify("Gagal menyimpan status. Silakan coba lagi.", "error");
 
-    if (
-      !(await tambahLogs([
-        buatLog(
-          adaKurang
-            ? "Masuk (Barang Kurang)"
-            : statusBaru === "Selesai"
-              ? "Masuk (Selesai)"
-              : "Masuk (Belum Selesai)",
-          "-",
-          `Denda: ${formatRupiah(updated.denda)}`,
-          aktual.toISOString(),
-          namaPelayan,
-          `${trx.penyewa} • ${trx.no_invoice}`,
-        ),
-        ...(adaKurang
-          ? [
-              buatLog(
-                "Barang Kurang",
-                hasilKurang
-                  .map((x) => `${x.nama}${x.sn ? ` (${x.sn})` : ""}: ${x.status}`)
-                  .join(", "),
-                "-",
-                aktual.toISOString(),
-                namaPelayan,
-                `${trx.penyewa} • ${trx.no_invoice}`,
-              ),
-            ]
-          : []),
-        // Log entri kondisi terpisah (bukan prioritas, tapi data kondisi tetap tersimpan).
-        ...(logKondisi.length > 0
-          ? [
-              buatLog(
-                "Ubah Kondisi",
-                logKondisi.join(", "),
-                "-",
-                aktual.toISOString(),
-                namaPelayan,
-                `${trx.penyewa} • ${trx.no_invoice}`,
-              ),
-            ]
-          : []),
-      ]))
-    )
-      return notify("Barang diterima, tapi gagal mencatat log.", "error");
+    const logOk = await tambahLogs([
+      buatLog(
+        adaKurang
+          ? "Masuk (Barang Kurang)"
+          : statusBaru === "Selesai"
+            ? "Masuk (Selesai)"
+            : "Masuk (Belum Selesai)",
+        "-",
+        `Denda: ${formatRupiah(updated.denda)}`,
+        aktual.toISOString(),
+        namaPelayan,
+        `${trx.penyewa} • ${trx.no_invoice}`,
+      ),
+      ...(adaKurang
+        ? [
+            buatLog(
+              "Barang Kurang",
+              hasilKurang
+                .map((x) => `${x.nama}${x.sn ? ` (${x.sn})` : ""}: ${x.status}`)
+                .join(", "),
+              "-",
+              aktual.toISOString(),
+              namaPelayan,
+              `${trx.penyewa} • ${trx.no_invoice}`,
+            ),
+          ]
+        : []),
+      // Log entri kondisi terpisah (bukan prioritas, tapi data kondisi tetap tersimpan).
+      ...(logKondisi.length > 0
+        ? [
+            buatLog(
+              "Ubah Kondisi",
+              logKondisi.join(", "),
+              "-",
+              aktual.toISOString(),
+              namaPelayan,
+              `${trx.penyewa} • ${trx.no_invoice}`,
+            ),
+          ]
+        : []),
+    ]);
     setRefresh((r) => r + 1);
+    if (!logOk)
+      return notify("Barang diterima, tapi gagal mencatat log.", "error");
     notify(
       adaKurang
         ? `Barang diterima sebagian.\n${hasilKurang.length} barang belum kembali — ditandai "Kurang" di board.`
@@ -639,6 +637,13 @@ export function useStatusAksi({
     trx.dilayani_oleh = namaPelayan;
     if (!(await updateTransactions([trx])))
       return notify("Gagal mencatat pembayaran. Silakan coba lagi.", "error");
+    // Pembayaran sudah tersimpan; tutup modal + refresh supaya langkah lanjutan
+    // yang gagal (log/status) tidak memancing klik ulang = bayar dobel.
+    setBayarTrx(null);
+    setBayarJumlah("");
+    setBayarCatatan("");
+    setBayarBukti(null);
+    setRefresh((r) => r + 1);
     if (bayarBukti) {
       const path = await uploadBuktiBayar(bayarBukti, trx.id);
       if (!path) {
@@ -687,11 +692,6 @@ export function useStatusAksi({
         return notify("Pembayaran tercatat, tapi gagal mencatat log.", "error");
       notify("Lunas! Transaksi dipindah ke Selesai.");
     }
-    setBayarTrx(null);
-    setBayarJumlah("");
-    setBayarCatatan("");
-    setBayarBukti(null);
-    setRefresh((r) => r + 1);
     notify(`Pembayaran ${formatRupiah(jumlah)} dicatat.`);
   }
 

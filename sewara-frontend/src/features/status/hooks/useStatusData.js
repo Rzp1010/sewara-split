@@ -7,9 +7,12 @@ import { rentangTanggal } from "@/features/status/lib/transaksi";
 // Lengkapi transaksi dengan item (bulk) supaya kartu bisa render S/N & paket.
 async function lengkapiItems(list) {
   const transactions = (list || []).map((tx) => ({ ...tx }));
-  if (!transactions.length) return transactions;
-  const itemsMap = await getTransactionItemsBulk(transactions.map((tx) => tx.id));
-  transactions.forEach((tx) => {
+  // Preset `kartu` sudah membawa `items` jsonb lengkap (ref, assignedSNs);
+  // fallback bulk hanya untuk transaksi lama yang items-nya kosong.
+  const kosong = transactions.filter((tx) => !(tx.items?.length));
+  if (!kosong.length) return transactions;
+  const itemsMap = await getTransactionItemsBulk(kosong.map((tx) => tx.id));
+  kosong.forEach((tx) => {
     const items = itemsMap[tx.id] || [];
     if (items.length > 0) {
       tx.items = items.map((item) => ({

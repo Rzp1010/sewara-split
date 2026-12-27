@@ -24,11 +24,6 @@ export async function getInventory() {
   return inventory || [];
 }
 
-export async function getInventoryRingkas() {
-  const { inventory } = await api.inventory.getRingkas();
-  return inventory || [];
-}
-
 export async function updateInventory(rows) {
   if (!rows || rows.length === 0) return true;
   try {

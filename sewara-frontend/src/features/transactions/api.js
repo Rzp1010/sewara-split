@@ -17,10 +17,6 @@ export async function getTransactions() {
   return transactions || [];
 }
 
-export async function getTransactionsRingkas() {
-  const { transactions } = await api.transactions.getAll({ kolom: "ringkas" });
-  return transactions || [];
-}
 
 export async function getTransactionsAktif() {
   const { transactions } = await api.transactions.getAll({
@@ -66,16 +62,6 @@ export async function getTransactionsRangeRingkas(mulai, akhir) {
   return transactions || [];
 }
 
-export async function getTransactionsOverlapAktif(mulai, akhir) {
-  const { transactions } = await api.transactions.getAll({
-    kolom: "kartu",
-    status: "Booking,Disewa",
-    mulai,
-    akhir,
-  });
-  return transactions || [];
-}
-
 export async function getTransactionsLaporan() {
   const { transactions } = await api.transactions.getAll({ kolom: "laporan" });
   return transactions || [];
@@ -88,11 +74,6 @@ export async function getTransactionsLaporanRange(mulai, akhir) {
     akhir,
     rentangKolom: "kembali",
   });
-  return transactions || [];
-}
-
-export async function getTransactionsStatistik() {
-  const { transactions } = await api.transactions.getAll({ kolom: "statistik" });
   return transactions || [];
 }
 
@@ -191,25 +172,9 @@ export async function kembalikanTransaksi(id, payload) {
   }
 }
 
-/** Simpan satu transaksi atomic (backend pakai RPC). */
-export async function saveTransactionAtomic(transactionData, items = [], payments = []) {
-  const { transaction } = await api.transactions.create({
-    transaction: transactionData,
-    items,
-    payments,
-  });
-  kirimEventData();
-  return transaction;
-}
-
 // ============================================================================
 // ITEM TRANSAKSI
 // ============================================================================
-
-export async function getTransactionItems(transactionId) {
-  const { items } = await api.transactions.items.get(transactionId);
-  return items || [];
-}
 
 export async function getTransactionItemsBulk(transactionIds) {
   if (!transactionIds || transactionIds.length === 0) return {};
@@ -220,11 +185,6 @@ export async function getTransactionItemsBulk(transactionIds) {
 export async function getTransactionItemsSemua() {
   const { items } = await api.transactions.items.getAll();
   return items || [];
-}
-
-export async function saveTransactionItems(transactionId, items) {
-  if (!items || items.length === 0) return;
-  await api.transactions.items.save(transactionId, items);
 }
 
 // ============================================================================
@@ -328,12 +288,6 @@ export async function kirimChat({ trxId, pesan }) {
   });
   kirimEventData();
   return message;
-}
-
-export async function hapusChat(id) {
-  await api.chat.hapus(id);
-  kirimEventData();
-  return true;
 }
 
 // Fail-soft: badge saja, jangan sampai halaman gagal render kalau chat belum
