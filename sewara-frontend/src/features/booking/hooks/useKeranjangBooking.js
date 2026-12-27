@@ -45,21 +45,19 @@ export function useKeranjangBooking({
       kembaliOverride ||
       (kembaliWaktu ? new Date(kembaliWaktu).toISOString() : "");
     const dur = hitungDurasi(ambil, kembali);
-    let totalBiaya = 0;
-
-    setCart(daftar);
 
     if (dur.error) {
+      setCart(daftar);
       setKalkulasi({ error: dur.error, biaya: 0, durasi_teks: dur.error });
       return;
     }
 
+    let totalBiaya = 0;
     const updated = daftar.map((item) => {
       const sub = item.custom ? Number(item.hargaSatuan) || 0 : hitungSubtotal(item, dur);
-      item.hargaSatuan = sub;
-      item.subtotal = sub * item.qty;
-      totalBiaya += item.subtotal;
-      return item;
+      const subtotal = sub * item.qty;
+      totalBiaya += subtotal;
+      return { ...item, hargaSatuan: sub, subtotal };
     });
     setCart(updated);
     setKalkulasi({
