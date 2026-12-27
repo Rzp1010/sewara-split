@@ -282,33 +282,37 @@ export function useStatusAksi({
       penyewa: trx.penyewa,
       invoice: trx.no_invoice,
       terapkan: async (dipilih) => {
-        trx.items = dipilih.items;
-        trx.biaya = dipilih.biaya;
-        trx.durasi_teks = dipilih.dur.durasi_teks;
-        trx.waktu_kembali_rencana = dipilih.kembali;
-        if (trx.total_akhir != null)
-          trx.total_akhir = (trx.biaya || 0) + (trx.denda || 0);
         const namaPelayan = (await getNamaInvoice()) || "-";
         const bentrok = dipilih.bentrok;
-        trx.riwayatDilayani = [
-          ...(trx.riwayatDilayani || []),
-          {
-            aksi: "perpanjang",
-            nama: namaPelayan,
-            tgl: new Date().toISOString(),
-            catatan: `${durasiLama} -> ${dipilih.dur.durasi_teks}, biaya ${formatRupiah(dipilih.biaya)}${bentrok ? `\nPERINGATAN: jadwal bentrok ${bentrok}` : ""}`,
-          },
-        ];
-        trx.dilayani_oleh = namaPelayan;
-        // Perpanjang mengubah biaya transaksi yang mungkin sudah dibayar; modal
-        // ini sudah jadi konfirmasi user, jadi lewati guard server.
-        trx.konfirmasi_perubahan_total = true;
-        if (!(await updateTransactions([trx])))
+        // Salin dulu: kalau simpan gagal, objek modal tetap bersih untuk retry.
+        const baru = {
+          ...trx,
+          items: dipilih.items,
+          biaya: dipilih.biaya,
+          durasi_teks: dipilih.dur.durasi_teks,
+          waktu_kembali_rencana: dipilih.kembali,
+          riwayatDilayani: [
+            ...(trx.riwayatDilayani || []),
+            {
+              aksi: "perpanjang",
+              nama: namaPelayan,
+              tgl: new Date().toISOString(),
+              catatan: `${durasiLama} -> ${dipilih.dur.durasi_teks}, biaya ${formatRupiah(dipilih.biaya)}${bentrok ? `\nPERINGATAN: jadwal bentrok ${bentrok}` : ""}`,
+            },
+          ],
+          dilayani_oleh: namaPelayan,
+          // Perpanjang mengubah biaya transaksi yang mungkin sudah dibayar; modal
+          // ini sudah jadi konfirmasi user, jadi lewati guard server.
+          konfirmasi_perubahan_total: true,
+        };
+        if (trx.total_akhir != null)
+          baru.total_akhir = (dipilih.biaya || 0) + (trx.denda || 0);
+        if (!(await updateTransactions([baru])))
           return notify("Gagal menyimpan perpanjangan. Silakan coba lagi.", "error");
         setModalPerpanjang(null);
         setRefresh((r) => r + 1);
         notify(
-          `Sewa diperpanjang sampai ${formatTanggal(trx.waktu_kembali_rencana)}.\n${dipilih.dur.durasi_teks} — ${formatRupiah(dipilih.biaya)}${bentrok ? `\nPERINGATAN bentrok: ${bentrok}` : ""}`,
+          `Sewa diperpanjang sampai ${formatTanggal(dipilih.kembali)}.\n${dipilih.dur.durasi_teks} — ${formatRupiah(dipilih.biaya)}${bentrok ? `\nPERINGATAN bentrok: ${bentrok}` : ""}`,
         );
       },
     });
@@ -748,8 +752,10 @@ export function useStatusAksi({
       },
     ];
     trx.dilayani_oleh = namaPelayan;
-    if (!(await updateTransactions([trx])))
-      return notify("Gagal menyimpan pembayaran. Silakan coba lagi.", "error");
+    if (!(await updateTransactions([trx]))) {
+      notify("Gagal menyimpan pembayaran. Silakan coba lagi.", "error");
+      return false;
+    }
     if (
       !(await tambahLogs([
         buatLog(
@@ -761,9 +767,12 @@ export function useStatusAksi({
           `${trx.penyewa} • ${trx.no_invoice}`,
         ),
       ]))
-    )
-      return notify("Pembayaran tersimpan, tapi gagal mencatat log.", "error");
+    ) {
+      notify("Pembayaran tersimpan, tapi gagal mencatat log.", "error");
+      return false;
+    }
     setRefresh((r) => r + 1);
+    return true;
   }
 
   async function simpanEditBayar(form) {
@@ -781,11 +790,12 @@ export function useStatusAksi({
     };
     if (form.hapusBukti) delete riwayat[editBayarIdx].bukti;
     trx.pembayaran = { ...(trx.pembayaran || {}), riwayatBayar: riwayat };
-    await sinkronSetelahUbahBayar(
+    const ok = await sinkronSetelahUbahBayar(
       trx,
       "Pembayaran diubah",
       `${formatRupiah(jumlah)} via ${form.metode}`,
     );
+    if (!ok) return;
     if (form.buktiBaru) {
       const path = await uploadBuktiBayar(form.buktiBaru, trx.id);
       if (!path) {
@@ -816,11 +826,12 @@ export function useStatusAksi({
     if (bi >= rBaru.length) return;
     rBaru.splice(bi, 1);
     trx.pembayaran = { ...(trx.pembayaran || {}), riwayatBayar: rBaru };
-    await sinkronSetelahUbahBayar(
+    const ok = await sinkronSetelahUbahBayar(
       trx,
       "Pembayaran dihapus",
       `${formatRupiah(b.jumlah)} via ${b.metode}`,
     );
+    if (!ok) return;
     notify("Pembayaran dihapus.");
   }
 

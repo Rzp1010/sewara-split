@@ -41,23 +41,27 @@ export function useStatusFilter({
   const filterSettingsLoaded = useRef(false);
 
   useEffect(() => {
+    let tersimpan = null;
     try {
-      const tersimpan = JSON.parse(
-        window.localStorage.getItem(FILTER_KEY) || "null",
-      );
-      if (tersimpan && typeof tersimpan === "object") {
-        if (["hari_ini", "7_hari", "30_hari", "semua", "kustom"].includes(tersimpan.rentangKunci)) setTimeout(() => setRentangKunci(tersimpan.rentangKunci), 0);
-        if (typeof tersimpan.kustomMulai === "string") setTimeout(() => setKustomMulai(tersimpan.kustomMulai), 0);
-        if (typeof tersimpan.kustomAkhir === "string") setTimeout(() => setKustomAkhir(tersimpan.kustomAkhir), 0);
-        if (["semua", "sudah", "belum"].includes(tersimpan.filterWaktuAmbil)) setTimeout(() => setFilterWaktuAmbil(tersimpan.filterWaktuAmbil), 0);
-        if (["ambil_terdekat", "ambil_terjauh", "nama_az", "nama_za"].includes(tersimpan.sortKunci)) setTimeout(() => setUrutkan(tersimpan.sortKunci), 0);
-        if (typeof tersimpan.sembunyikanRiwayat === "boolean") setTimeout(() => setSembunyikanRiwayat(tersimpan.sembunyikanRiwayat), 0);
-        if (typeof tersimpan.cariQ === "string") setTimeout(() => setCariQ(tersimpan.cariQ), 0);
-      }
+      tersimpan = JSON.parse(window.localStorage.getItem(FILTER_KEY) || "null");
     } catch (error) {
       console.warn("Gagal memuat filter status sewa", error);
     }
-    filterSettingsLoaded.current = true;
+    // Terapkan hidrasi + tandai loaded dalam satu tick yang sama supaya efek
+    // simpan di bawah tidak menulis default sebelum nilai tersimpan dipulihkan.
+    const timer = setTimeout(() => {
+      if (tersimpan && typeof tersimpan === "object") {
+        if (["hari_ini", "3_hari", "7_hari", "30_hari", "semua", "kustom"].includes(tersimpan.rentangKunci)) setRentangKunci(tersimpan.rentangKunci);
+        if (typeof tersimpan.kustomMulai === "string") setKustomMulai(tersimpan.kustomMulai);
+        if (typeof tersimpan.kustomAkhir === "string") setKustomAkhir(tersimpan.kustomAkhir);
+        if (["semua", "sudah", "belum"].includes(tersimpan.filterWaktuAmbil)) setFilterWaktuAmbil(tersimpan.filterWaktuAmbil);
+        if (["ambil_terdekat", "ambil_terjauh", "nama_az", "nama_za"].includes(tersimpan.sortKunci)) setUrutkan(tersimpan.sortKunci);
+        if (typeof tersimpan.sembunyikanRiwayat === "boolean") setSembunyikanRiwayat(tersimpan.sembunyikanRiwayat);
+        if (typeof tersimpan.cariQ === "string") setCariQ(tersimpan.cariQ);
+      }
+      filterSettingsLoaded.current = true;
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -260,7 +264,7 @@ export function useStatusFilter({
               status: "Selesai",
               label: "Selesai",
               ...STATUS_CONFIG.Selesai,
-              count: selesai.length,
+              count: selesaiFilter.length,
               filter: (t) => t.status === "Selesai",
             },
           ]),
@@ -271,7 +275,7 @@ export function useStatusFilter({
       isTelat,
       boardBaru,
       belumSelesaiFilter,
-      selesai,
+      selesaiFilter,
       sembunyikanRiwayat,
     ],
   );

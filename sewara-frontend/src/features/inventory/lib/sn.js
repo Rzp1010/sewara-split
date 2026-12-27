@@ -33,7 +33,7 @@ function trxAktif(trxAll) {
 
 function snsDimiliki(invData, trxAll, idBarang) {
   const invItem = (invData || []).find((i) => i.id == idBarang);
-  const set = new Set(invItem?.sns || []);
+  const set = new Set((invItem?.sns || []).map((s) => String(s).trim()).filter(Boolean));
   trxAktif(trxAll).forEach((t) => {
     (t.items || []).forEach((item) =>
       snsItemDalamTrx(item, idBarang).forEach((s) => set.add(s)),
@@ -51,7 +51,7 @@ export function snsBebasPerPeriode(
   kecualiId,
 ) {
   const invItem = (invData || []).find((i) => i.id == idBarang);
-  const owned = new Set(invItem?.sns || []);
+  const owned = new Set((invItem?.sns || []).map((s) => String(s).trim()).filter(Boolean));
   trxAktif(trxAll).forEach((t) => {
     (t.items || []).forEach((item) =>
       snsItemDalamTrx(item, idBarang).forEach((s) => owned.add(s)),
@@ -78,7 +78,9 @@ export function snsBebasPerPeriode(
 function bebanItemQty(item) {
   const hasil = [];
   if (item?.ref?.jenis === "satuan") {
-    const terpasang = item.sn ? item.sn.split(", ").filter(Boolean).length : 0;
+    const terpasang = item.sn
+      ? item.sn.split(",").map((s) => s.trim()).filter(Boolean).length
+      : 0;
     hasil.push({
       idBarang: item.idBarang,
       qty: terpasang > 0 ? terpasang : item.qty || 1,

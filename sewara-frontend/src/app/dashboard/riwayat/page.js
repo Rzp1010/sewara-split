@@ -95,11 +95,13 @@ function RiwayatPageInner() {
     halamanAman * perHalaman,
   );
 
-  function bukaCetak(id) {
-    (async () => {
+  async function bukaCetak(id) {
+    try {
       const penuh = await getTransactionById(id);
       if (penuh) setDataCetak(penuh);
-    })();
+    } catch (e) {
+      notify(`Gagal memuat invoice: ${e.message}`, "error");
+    }
   }
 
   const [dataCetak, setDataCetak] = useState(null);
@@ -124,26 +126,32 @@ function RiwayatPageInner() {
     !!terBlacklist(blacklist, { nama: t.penyewa, hp: t.hp_penyewa });
 
   async function bukaBlacklist(t) {
-    const penuh = await getTransactionById(t.id);
-    const d = penuh || t;
-    setBlTrx({
-      nama: d.penyewa || "",
-      hp: d.hp_penyewa || "",
-      alamat: d.alamat_penyewa || "",
-      transaksiId: d.id,
-      fotoJaminan: Array.isArray(d.foto_jaminan) ? d.foto_jaminan : [],
-    });
+    try {
+      const penuh = await getTransactionById(t.id);
+      const d = penuh || t;
+      setBlTrx({
+        nama: d.penyewa || "",
+        hp: d.hp_penyewa || "",
+        alamat: d.alamat_penyewa || "",
+        transaksiId: d.id,
+        fotoJaminan: Array.isArray(d.foto_jaminan) ? d.foto_jaminan : [],
+      });
+    } catch (e) {
+      notify(`Gagal memuat data blacklist: ${e.message}`, "error");
+    }
   }
 
   const [buktiTrx, setBuktiTrx] = useState(null);
   const [loadingBuktiId, setLoadingBuktiId] = useState(null);
 
   async function bukaBukti(id) {
-    if (loadingBuktiId) return;
+    if (loadingBuktiId === id) return;
     setLoadingBuktiId(id);
     try {
       const penuh = await getTransactionById(id);
       if (penuh) setBuktiTrx(penuh);
+    } catch (e) {
+      notify(`Gagal memuat bukti bayar: ${e.message}`, "error");
     } finally {
       setLoadingBuktiId(null);
     }

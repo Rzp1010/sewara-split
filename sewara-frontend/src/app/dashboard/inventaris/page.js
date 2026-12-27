@@ -496,12 +496,19 @@ export default function InventarisPage() {
         setEditKomponen([]);
         return;
       }
-      if (showTambah) return setShowTambah(false);
+      if (showTambah) return tutupTambah();
       if (showExport) return setShowExport(false);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [dupModal, snDelModal, kondisiModal, editItem, showTambah, showExport]);
+
+  function tutupTambah() {
+    tempKomponenRef.current = [];
+    const ul = document.getElementById("list_komponen_temp");
+    if (ul) ul.textContent = "";
+    setShowTambah(false);
+  }
 
   function tutupEdit() {
     setNamaTerbuka(false);
@@ -583,6 +590,7 @@ export default function InventarisPage() {
     // label paket tidak tertinggal typo lama. Isi paket (idBarang+qty) tidak
     // berubah, jadi guard PAKET_IN_USE tidak aktif.
     let paketIkut = 0;
+    let paketGagal = false;
     if (namaBerubah) {
       const semua = await getInventory();
       const paketTerkait = semua.filter(
@@ -599,10 +607,16 @@ export default function InventarisPage() {
           );
         });
         if (await updateInventory(paketTerkait)) paketIkut = paketTerkait.length;
+        else paketGagal = true;
       }
     }
     tutupEdit();
     muat();
+    if (paketGagal)
+      return notify(
+        "Perubahan disimpan, tapi gagal menyamakan nama komponen paket.",
+        "error",
+      );
     notify(
       paketIkut
         ? `Perubahan disimpan. Nama komponen di ${paketIkut} paket ikut disamakan.`
@@ -963,7 +977,7 @@ export default function InventarisPage() {
         createPortal(
           <div
             className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
-            onClick={() => setShowTambah(false)}
+            onClick={() => tutupTambah()}
             role="dialog"
             aria-modal="true"
           >
@@ -990,7 +1004,7 @@ export default function InventarisPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowTambah(false)}
+                  onClick={() => tutupTambah()}
                   aria-label="Tutup"
                   className="rounded-lg border-0 bg-transparent hover:bg-[var(--bg-subtle)] px-2 py-2 text-xl text-[var(--text-secondary)] transition-colors"
                 >

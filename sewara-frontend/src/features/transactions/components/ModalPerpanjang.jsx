@@ -8,8 +8,18 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 export default function ModalPerpanjang({ data, onClose, onConfirm }) {
   const [langkah, setLangkah] = useState(1);
   const [pilihan, setPilihan] = useState(0);
+  const [proses, setProses] = useState(false);
   if (!data) return null;
-  const opsi = data.opsi[pilihan];
+  const opsi = data.opsi[pilihan] || data.opsi[0];
+  async function konfirmasi() {
+    if (proses) return;
+    setProses(true);
+    try {
+      await onConfirm(opsi);
+    } finally {
+      setProses(false);
+    }
+  }
   const beda = opsi.biaya - data.biayaLama;
   const menitTelat = data.menitTelat;
   const durasiTelat = menitTelat >= 1440
@@ -19,7 +29,7 @@ export default function ModalPerpanjang({ data, onClose, onConfirm }) {
       : menitTelat > 0 ? `Telat ${menitTelat} menit` : "";
   const footer = langkah === 1
     ? <><Button variant="outline" className="min-h-11" onClick={onClose}>Batal</Button><Button className="min-h-11" onClick={() => setLangkah(2)}>Lanjut</Button></>
-    : <><Button variant="outline" className="min-h-11" onClick={() => setLangkah(1)}>Kembali</Button><Button className="min-h-11" onClick={() => onConfirm(opsi)}>Konfirmasi perpanjangan</Button></>;
+    : <><Button variant="outline" className="min-h-11" disabled={proses} onClick={() => setLangkah(1)}>Kembali</Button><Button className="min-h-11" disabled={proses} onClick={konfirmasi}>{proses ? "Menyimpan..." : "Konfirmasi perpanjangan"}</Button></>;
   return <Modal isOpen onClose={onClose} size="lg" title="Perpanjang sewa" description={`${data.penyewa} · ${data.invoice}`} footer={footer}>
     <div className="mb-4 rounded-lg border border-solid border-[var(--border-color)] bg-[var(--bg-subtle)] p-3 text-sm">
       <strong>Rencana kembali {formatTanggal(data.kembaliLama)}</strong>{durasiTelat && <div className="mt-1 text-[var(--text-secondary)]">{durasiTelat}</div>}
